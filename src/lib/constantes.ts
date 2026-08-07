@@ -1,0 +1,17 @@
+export const ZONA_HORARIA = 'America/Lima' as const;
+export const MINUTOS_AMBAR = 10;
+export const MINUTOS_ROJO = 20;
+export const MINUTOS_OLVIDO = 15;
+export const REFRESCO_COCINA_MS = 3_000;
+export const REFRESCO_SALON_MS = 5_000;
+export const REFRESCO_MESA_MS = 5_000;
+export const REFRESCO_VENTAS_MS = 30_000;
+export const REFRESCO_GASTOS_MS = 30_000;
+export const INTERPOLACION_MINUTOS_MS = 15_000;
+export const CANTIDAD_MAXIMA = 99;
+export const GRACIA_ANULADO_MS = 120_000;
+export const TARJETAS_POR_PAGINA_COCINA = 9;
+export const ROTACION_PAGINA_COCINA_MS = 12_000;
+export const CORTE_JORNADA_HORAS = 6;
+export const HORAS_AGOTADO = 3;
+export const NOTAS_FRECUENTES = ['sin ají','ají aparte','sin cebolla','para llevar','término medio'] as const;

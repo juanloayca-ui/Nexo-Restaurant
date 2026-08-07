@@ -1,0 +1,247 @@
+/* ===================================================================
+   TOKENS — Nexo Restaurant
+   Escala CELULAR = por defecto. Escala TV = [data-escala="tv"].
+
+   El atributo data-escala lo pone el SERVIDOR en src/hooks.server.ts
+   sobre la etiqueta <html>, no un onMount: asi la tele nunca muestra
+   un parpadeo de letra chica al cargar.
+
+   Ningun componente escribe tamanos en px directos: solo variables.
+   =================================================================== */
+:root {
+	/* --- Tipografia --- */
+	--fuente: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--peso-normal: 400;
+	--peso-medio: 600;
+	--peso-fuerte: 800;
+
+	/* --- Paleta base (CELULAR, fondo claro, alto contraste bajo sol) --- */
+	--color-fondo: #f5f4f1;
+	--color-superficie: #ffffff;
+	--color-superficie-2: #efede8;
+	--color-borde: #d6d1c7;
+	--color-texto: #1b1917;
+	--color-texto-suave: #57534e;
+	--color-texto-inverso: #ffffff;
+
+	/* Marca: terracota andina */
+	--color-primario: #b4521a;
+	--color-primario-fuerte: #8f3f12;
+	--color-primario-suave: #fbede4;
+
+	--color-exito: #15803d;
+	--color-aviso: #b45309;
+	--color-peligro: #c2261c;
+	--color-peligro-suave: #fdecea;
+
+	/* --- Estados de MESA (deliberadamente sin rojo ni ambar,
+         para no confundirse con la antiguedad de comanda) --- */
+	--mesa-libre: #a8a29e;
+	--mesa-libre-fondo: #f1efec;
+	--mesa-en-cocina: #1d4ed8;
+	--mesa-en-cocina-fondo: #e4ebfd;
+	--mesa-comiendo: #15803d;
+	--mesa-comiendo-fondo: #e4f2e9;
+	--mesa-por-cobrar: #6d28d9;
+	--mesa-por-cobrar-fondo: #efe7fd;
+
+	/* --- Antiguedad de COMANDA: verde 0-9, ambar 10-19, rojo 20+ --- */
+	--edad-verde: #16a34a;
+	--edad-verde-fondo: #e7f6ec;
+	--edad-ambar: #d97706;
+	--edad-ambar-fondo: #fdf1df;
+	--edad-rojo: #dc2626;
+	--edad-rojo-fondo: #fde8e8;
+
+	/* --- Tipografia, escala CELULAR --- */
+	--txt-xs: 0.75rem; /* 12px — etiquetas minimas */
+	--txt-sm: 0.875rem; /* 14px — notas, metadatos */
+	--txt-base: 1rem; /* 16px — texto general */
+	--txt-lg: 1.25rem; /* 20px — nombre de plato */
+	--txt-xl: 1.5rem; /* 24px — total, numero de mesa */
+	--txt-2xl: 1.875rem; /* 30px — titulos */
+	--txt-3xl: 2.25rem; /* 36px — numero grande de mesa en la cuadricula */
+	--txt-minutos: 1.25rem;
+
+	/* --- Espaciado, escala CELULAR (multiplos de 4) --- */
+	--esp-1: 4px;
+	--esp-2: 8px;
+	--esp-3: 12px;
+	--esp-4: 16px;
+	--esp-5: 24px;
+	--esp-6: 32px;
+	--esp-7: 48px;
+
+	/* --- Tamanos tactiles (dedo de mesero apurado) --- */
+	--toque-minimo: 48px; /* nada tocable mide menos que esto */
+	--alto-boton: 56px;
+	--alto-boton-grande: 64px; /* "Enviar a cocina" */
+	--alto-fila-plato: 64px;
+
+	/* --- Formas y sombras --- */
+	--radio-sm: 8px;
+	--radio-md: 12px;
+	--radio-lg: 16px;
+	--borde-grueso: 3px;
+	--sombra-1: 0 1px 2px rgba(0, 0, 0, 0.08);
+	--sombra-2: 0 4px 12px rgba(0, 0, 0, 0.12);
+
+	/* --- Capas --- */
+	--z-barra-inferior: 50;
+	--z-hoja: 100;
+	--z-aviso: 200;
+
+	/* --- Cuadriculas --- */
+	--columnas-salon: 2; /* celular vertical */
+	--columnas-cocina: 3; /* la tele SIEMPRE 3 columnas */
+	--filas-cocina: 3; /* 3 x 3 = 9 tarjetas por pagina */
+
+	/* --- Control remoto de la tele ---
+	   El foco tiene que verse a 2 metros y NO poder confundirse con el
+	   borde de antiguedad de la tarjeta (verde / ambar / rojo). Por eso
+	   es un azul: ninguna antiguedad usa azul, asi que el cocinero
+	   distingue "esta seleccionada" de "lleva 20 minutos" de un vistazo,
+	   incluso mirando de reojo mientras cocina.
+	   Estos valores son los de la escala CELULAR (donde el boton no
+	   existe): estan aqui solo para que ninguna regla quede sin valor. */
+	--foco-remoto: #0369a1;
+	--foco-remoto-texto: #ffffff;
+	--salida-apagada-fondo: #e7e5e1;
+	--salida-apagada-borde: #b6b1a8;
+
+	/* --- Movimiento --- */
+	--transicion: 120ms ease-out;
+	--parpadeo-duracion: 1.1s;
+}
+
+/* ===================================================================
+   ESCALA SMART TV — legible a 2 metros, fondo oscuro, sin interaccion.
+   Base de referencia: pantalla de 1920x1080 vista desde 2 m.
+
+   LA RAIZ SE MIDE EN vh, NO EN px. Este es el punto que hacia que el
+   tablero se cayera entero: la maquetacion de /cocina esta hecha de
+   porcentajes y vh, pero la tipografia estaba en rem contra una raiz
+   fija de 16 px. En una tele que declara un viewport de 1280x720 —muy
+   comun en el Chromium de las smart TV— las cajas se encogian un 33 %
+   y las letras no, asi que dentro de una tarjeta no entraba NI UN
+   PLATO: el tablero quedaba con los encabezados "Mesa 7 — 12 min" y
+   nada debajo.
+
+   1.4815vh da exactamente 16 px sobre 1080 de alto, que es la base de
+   referencia de siempre, y escala sola a 720p y a 4K. Como el panel
+   fisico es el mismo, el tamano APARENTE de la letra no cambia: una
+   letra que ocupa la misma fraccion de pantalla se lee igual de lejos.
+   Por eso todo lo demas de esta escala pasa tambien a rem: si el
+   espaciado se quedara en px, al encoger la raiz los margenes se
+   comerian el sitio de los platos.
+   =================================================================== */
+[data-escala='tv'] {
+	font-size: 1.4815vh; /* 16px sobre 1080 de alto */
+
+	--color-fondo: #0b0f14;
+	--color-superficie: #161c24;
+	--color-superficie-2: #1f2833;
+	--color-borde: #2c3844;
+	--color-texto: #f7fafc;
+	--color-texto-suave: #a9b4c0;
+
+	/* Sobre fondo oscuro los colores de antiguedad se saturan mas */
+	--edad-verde: #34d399;
+	--edad-verde-fondo: #0f2a20;
+	--edad-ambar: #fbbf24;
+	--edad-ambar-fondo: #33260a;
+	--edad-rojo: #fb7185;
+	--edad-rojo-fondo: #3a1119;
+
+	/* Tipografia TV: el escalon minimo legible a 2 m es 24px */
+	--txt-xs: 1.25rem; /* 20px */
+	--txt-sm: 1.5rem; /* 24px — nota del plato */
+	--txt-base: 1.75rem; /* 28px */
+	--txt-lg: 2.25rem; /* 36px — nombre del plato */
+	--txt-xl: 2.75rem; /* 44px — cantidad */
+	--txt-2xl: 3.5rem; /* 56px */
+	--txt-3xl: 4rem; /* 64px — numero de mesa */
+	--txt-minutos: 3rem; /* 48px — minutos transcurridos */
+
+	/* En rem, para que encojan con la raiz igual que la letra. Los
+	   valores en px del comentario son los de una tele de 1080. */
+	--esp-1: 0.375rem; /* 6px */
+	--esp-2: 0.75rem; /* 12px */
+	--esp-3: 1.25rem; /* 20px */
+	--esp-4: 1.75rem; /* 28px */
+	--esp-5: 2.5rem; /* 40px */
+	--esp-6: 3.5rem; /* 56px */
+	--esp-7: 5rem; /* 80px */
+
+	--radio-md: 1rem; /* 16px */
+	--radio-lg: 1.5rem; /* 24px */
+	--borde-grueso: 0.5rem; /* 8px — el borde de color se ve a 2 metros */
+	--sombra-1: none;
+	--sombra-2: none;
+
+	/* La tele nunca necesita elementos tactiles */
+	--toque-minimo: 0px;
+	--alto-boton: auto;
+	--alto-fila-plato: auto;
+
+	/* --- Control remoto (aqui SI se usan) ---
+	   Azul cielo saturado: sobre el fondo oscuro se despega de todo y no
+	   se parece a ninguno de los tres colores de antiguedad. El texto del
+	   boton enfocado va en el azul mas oscuro posible para que el relleno
+	   solido se lea como un bloque, que es lo que se ve desde lejos.
+	   Contraste #06121c sobre #38bdf8: 11.6:1. */
+	--foco-remoto: #38bdf8;
+	--foco-remoto-texto: #06121c;
+
+	/* Tarjeta ya marcada, dentro de la ventana de deshacer: gris apagado,
+	   sin rastro del color de antiguedad, para que se lea "esta ya salio"
+	   sin necesidad de leer una sola letra. */
+	--salida-apagada-fondo: #11161c;
+	--salida-apagada-borde: #46525f;
+}
+
+/* ===================================================================
+   MOVIMIENTO REDUCIDO — obligatorio
+   =================================================================== */
+/*
+   El parpadeo va en el CONTORNO, no en el fondo.
+
+   Antes animaba background-color entre `transparent` y peligro-suave, y
+   ese `transparent` del 0 % y del 100 % PISABA el fondo del elemento:
+   mientras una mesa parpadeaba se perdia su color de estado
+   (--mesa-en-cocina-fondo y compania), justo cuando mas hace falta
+   saber en que anda esa mesa. El contorno avisa igual de fuerte y no
+   toca ni el fondo ni la sombra.
+
+   outline-offset negativo lo dibuja por dentro del borde: no desplaza
+   nada y no se sale de la cuadricula.
+*/
+@keyframes parpadeo-olvido {
+	0%,
+	100% {
+		outline-color: transparent;
+	}
+	50% {
+		outline-color: var(--color-peligro);
+	}
+}
+.olvido {
+	outline: var(--borde-grueso) solid transparent;
+	outline-offset: calc(var(--borde-grueso) * -1);
+	animation: parpadeo-olvido var(--parpadeo-duracion) ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+	}
+	/* El aviso de olvido deja de parpadear y se queda con el contorno fijo. */
+	.olvido {
+		animation: none !important;
+		outline-color: var(--color-peligro);
+	}
+}

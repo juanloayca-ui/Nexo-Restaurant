@@ -1,0 +1,34 @@
+node_modules/
+
+# Compilados de SvelteKit y Vite
+.svelte-kit/
+build/
+dist/
+.vite/
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+.dev.vars.*
+wrangler.toml
+wrangler.toml.*
+!wrangler.example.toml
+*.respaldo
+*.bak
+
+# Entorno
+.env
+.env.*
+!.env.example
+
+# Registros y basura del sistema
+*.log
+npm-debug.log*
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es" data-escala="%escala%">
+	<head>
+		<meta charset="utf-8" />
+		<!--
+			viewport-fit=cover: los celulares Android con muesca no dejan
+			franjas blancas. NO se desactiva el zoom: el mesero puede
+			necesitar agrandar y quitarselo seria un problema de accesibilidad.
+		-->
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#B4521A" />
+		<meta name="description" content="Operaciones de restaurante - Nexo Restaurant" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.png" />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+		<title>Nexo Restaurant</title>
+
+		<!--
+			=============================================================
+			RELLENOS PARA EL NAVEGADOR DE LA TELE. Va aqui arriba, antes
+			del marcador de cabecera de SvelteKit, porque este script es
+			clasico y se ejecuta de inmediato, mientras que los modulos de
+			la aplicacion van diferidos: cuando arranca Svelte, esto ya
+			corrio.
+
+			(Ojo al escribir en este archivo: los marcadores de SvelteKit
+			se sustituyen en TODO el documento, tambien dentro de un
+			comentario. Nombrar uno aqui rompia el comentario y volcaba
+			este texto dentro del <body>. Por eso se describen y no se
+			escriben.)
+
+			vite.config.ts transpila la SINTAXIS a es2018 (Chrome 63),
+			pero eso no trae las FUNCIONES que falten: Vite no las
+			rellena, y en el paquete de Svelte 5 hay cuatro posteriores a
+			ese objetivo.
+
+			La grave es String.prototype.replaceAll (Chrome 85): la usa
+			el armador de plantillas de Svelte 5, o sea que corre al
+			montar CUALQUIER componente. En una tele anterior a Chrome 85
+			el HTML del servidor se pintaba, la hidratacion reventaba y
+			el tablero se quedaba CONGELADO para siempre con las comandas
+			del instante de la carga: reloj parado, minutos que no
+			avanzan, tarjetas que no desaparecen nunca. Es peor que una
+			pantalla en blanco, porque parece que funciona.
+
+			No se usa @vitejs/plugin-legacy ni core-js: el CONTRATO no
+			admite dependencias nuevas fuera de su mapa de archivos, y
+			esto son treinta lineas.
+			=============================================================
+		-->
+		<script>
+			(function () {
+				/* globalThis — Chrome 71 */
+				if (typeof globalThis !== 'object') {
+					try {
+						Object.defineProperty(Object.prototype, '__raiz__', {
+							get: function () {
+								return this;
+							},
+							configurable: true
+						});
+						__raiz__.globalThis = __raiz__;
+						delete Object.prototype.__raiz__;
+					} catch (problema) {
+						window.globalThis = window;
+					}
+				}
+
+				/* queueMicrotask — Chrome 71 */
+				if (typeof window.queueMicrotask !== 'function') {
+					window.queueMicrotask = function (tarea) {
+						Promise.resolve()
+							.then(tarea)
+							.catch(function (problema) {
+								setTimeout(function () {
+									throw problema;
+								}, 0);
+							});
+					};
+				}
+
+				/* Object.fromEntries — Chrome 73 */
+				if (typeof Object.fromEntries !== 'function') {
+					Object.fromEntries = function (entradas) {
+						var salida = {};
+						var par;
+						var i;
+						if (entradas === null || entradas === undefined) return salida;
+						if (typeof Symbol === 'function' && Symbol.iterator && entradas[Symbol.iterator]) {
+							var recorrido = entradas[Symbol.iterator]();
+							var paso = recorrido.next();
+							while (!paso.done) {
+								par = paso.value;
+								salida[par[0]] = par[1];
+								paso = recorrido.next();
+							}
+							return salida;
+						}
+						for (i = 0; i < entradas.length; i++) {
+							par = entradas[i];
+							salida[par[0]] = par[1];
+						}
+						return salida;
+					};
+				}
+
+				/* String.prototype.replaceAll — Chrome 85. Svelte 5 la llama al
+				   crear la plantilla de todo componente, siempre con un texto
+				   fijo como patron; split/join cubre ese caso exacto. */
+				if (typeof String.prototype.replaceAll !== 'function') {
+					String.prototype.replaceAll = function (busca, reemplazo) {
+						if (Object.prototype.toString.call(busca) === '[object RegExp]') {
+							return String.prototype.replace.call(this, busca, reemplazo);
+						}
+						return String(this).split(String(busca)).join(String(reemplazo));
+					};
+				}
+			})();
+		</script>
+
+		%sveltekit.head%
+	</head>
+	<!--
+		preload-data="tap" y no "hover": en un celular no existe el hover, y
+		en la tele no hay mouse. Precargar al tocar ahorra el salto en blanco
+		entre el salon y la mesa.
+	-->
+	<body data-sveltekit-preload-data="tap">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

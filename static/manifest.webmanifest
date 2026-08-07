@@ -1,0 +1,21 @@
+{
+	"name": "Nexo Restaurant",
+	"short_name": "Nexo",
+	"lang": "es-PE",
+	"dir": "ltr",
+	"description": "Operaciones de restaurante desde el salón hasta la cocina.",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "portrait",
+	"background_color": "#F5F4F1",
+	"theme_color": "#B4521A",
+	"icons": [
+		{
+			"src": "/favicon.png",
+			"sizes": "64x64",
+			"type": "image/png",
+			"purpose": "any"
+		}
+	]
+}

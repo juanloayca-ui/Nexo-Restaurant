@@ -1,0 +1,5 @@
+-- This public repository does not ship real restaurant data.
+--
+-- Create menu products through /carta after applying the migrations, or
+-- maintain a private, deployment-specific seed file outside version control.
+-- Never commit real prices, employees, transactions, or operational data.

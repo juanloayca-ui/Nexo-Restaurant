@@ -1,0 +1,46 @@
+-- =====================================================================
+-- Nexo Restaurant — 0002: "salió de cocina"
+--
+-- El cocinero marca desde la tele, con el control del televisor, que una
+-- comanda ya salió de la cocina. Al marcarla, la tarjeta desaparece de la
+-- pantalla.
+--
+-- POR QUÉ UNA COLUMNA NUEVA Y NO SE REUSA completada_en NI items.entregado_en:
+-- son tres hechos distintos y confundirlos rompe el aviso de los 15 minutos.
+--
+--   items.entregado_en    -> el MESERO dejó el plato en la mesa. Cierra el
+--                            plato, lo cuenta para el tiempo de cocina y
+--                            apaga el parpadeo de olvido en el celular.
+--   comandas.completada_en-> caché derivada: ya no quedan platos vivos.
+--   comandas.salida_en    -> el COCINERO dice que la comanda salió de su
+--                            cocina. Apaga la tarjeta de la tele y NADA MÁS.
+--
+-- Un plato puede haber salido de la cocina y seguir sin llegar a la mesa:
+-- ese es justamente el caso que el aviso de olvido del mesero tiene que
+-- seguir cazando. Por eso esta marca vive en `comandas` y no toca ni una
+-- sola columna de `items`.
+--
+-- NULL = la comanda sigue en cocina (la tele la muestra).
+-- Valor = epoch en MILISEGUNDOS UTC del momento en que se marcó la salida.
+-- Se deshace volviendo a NULL: la ventana de deshacer de la tele y cualquier
+-- toque equivocado tienen vuelta atrás.
+-- =====================================================================
+
+ALTER TABLE comandas ADD COLUMN salida_en INTEGER;
+
+-- ---------------------------------------------------------------------
+-- Índice parcial para la consulta caliente de la tele (cada 3 segundos).
+--
+-- La consulta de cocina arranca por `c.sesion_id IN (sesiones abiertas)`.
+-- Sin este índice esa búsqueda entra por ix_comandas_sesion y después
+-- descarta fila por fila las comandas ya marcadas como salidas: en una
+-- noche con muchas comandas por mesa, la tele lee y tira lo que más abunda.
+-- Con el índice parcial, las comandas que ya salieron NI SIQUIERA ESTÁN en
+-- el índice, así que el recorrido se hace solo sobre las que la cocina
+-- todavía tiene que ver, y el `salida_en IS NULL` sale gratis.
+--
+-- Es parcial y no completo a propósito: al final del servicio casi todas
+-- las comandas tienen salida_en, y un índice que solo guarda las vivas se
+-- mantiene chico para siempre.
+-- ---------------------------------------------------------------------
+CREATE INDEX ix_comandas_en_cocina ON comandas(sesion_id) WHERE salida_en IS NULL;

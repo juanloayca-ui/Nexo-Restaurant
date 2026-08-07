@@ -1,0 +1,7 @@
+-- Nexo Restaurant uses ordered migrations as its schema source of truth.
+-- Apply them with:
+--
+--   npm run db:migrate:local
+--   npm run db:migrate:remote
+--
+-- This file is informational and is not executed by the npm scripts.

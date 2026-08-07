@@ -1,0 +1,150 @@
+/* ===================================================================
+   BASE — reset minimo, tipografia del sistema y foco visible.
+   Se importa DESPUES de tokens.css: usa sus variables.
+   Sin librerias de CSS: todo lo que hay aqui esta escrito a mano.
+   =================================================================== */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	/* Android no debe reescalar la letra al girar el celular. */
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	/* La barra de desplazamiento y los controles nativos siguen el tema. */
+	color-scheme: light;
+	height: 100%;
+}
+
+/* La cocina va en oscuro por defecto, decidido por la ruta en el servidor. */
+html[data-escala='tv'] {
+	color-scheme: dark;
+}
+
+body {
+	margin: 0;
+	min-height: 100%;
+	background-color: var(--color-fondo);
+	color: var(--color-texto);
+	font-family: var(--fuente);
+	font-size: var(--txt-base);
+	font-weight: var(--peso-normal);
+	line-height: 1.4;
+	/* El mesero arrastra la lista de la carta con el pulgar. */
+	-webkit-font-smoothing: antialiased;
+	overscroll-behavior-y: contain;
+}
+
+/* La tele se queda abierta horas: nada de barras de desplazamiento
+   fantasma ni rebotes. El contenedor de /cocina maneja su propio
+   overflow (ver CONTRATO seccion 5.2, paginacion de tarjetas). */
+html[data-escala='tv'],
+html[data-escala='tv'] body {
+	overflow: hidden;
+}
+
+/* --- Titulos y bloques de texto: sin margenes sorpresa --- */
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd {
+	margin: 0;
+}
+
+ul,
+ol {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* --- Medios --- */
+img,
+picture,
+svg,
+video {
+	display: block;
+	max-width: 100%;
+}
+
+/* --- Controles: heredan la tipografia, nada de letra de sistema chica --- */
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+	margin: 0;
+}
+
+button {
+	background: none;
+	border: none;
+	padding: 0;
+	cursor: pointer;
+	/* Sin el retardo de 300 ms de los navegadores Android antiguos. */
+	touch-action: manipulation;
+	/* Sin el destello azul al tocar. */
+	-webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+	cursor: default;
+}
+
+textarea {
+	resize: vertical;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* --- Foco visible --- */
+/* Primero la regla que entienden los navegadores viejos de smart TV... */
+:focus {
+	outline: var(--borde-grueso) solid var(--color-primario);
+	outline-offset: 2px;
+}
+/* ...y despues se le quita al foco por toque o clic en los navegadores
+   que si soportan :focus-visible (Chrome 86+). */
+:focus:not(:focus-visible) {
+	outline: none;
+}
+:focus-visible {
+	outline: var(--borde-grueso) solid var(--color-primario);
+	outline-offset: 2px;
+}
+
+/* --- Utilidad: texto solo para lectores de pantalla --- */
+.solo-lectores {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* --- Red de seguridad tactil ---
+   La regla del CONTRATO (seccion 5) es que nada tocable mide menos de
+   --toque-minimo. Se aplica con una clase explicita, no a todos los
+   <button> del documento, para no deformar botones en linea dentro de
+   un parrafo. Todo control tocable del celular lleva .tocable. */
+.tocable {
+	min-height: var(--toque-minimo);
+	min-width: var(--toque-minimo);
+}

@@ -1,0 +1,55 @@
+{
+  "name": "nexo-restaurant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-source restaurant operations software built with SvelteKit and Cloudflare.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/juanloayca-ui/Nexo-Restaurant.git"
+  },
+  "bugs": {
+    "url": "https://github.com/juanloayca-ui/Nexo-Restaurant/issues"
+  },
+  "homepage": "https://github.com/juanloayca-ui/Nexo-Restaurant#readme",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "revisar": "npm run check",
+    "revisar:continuo": "npm run check:watch",
+    "db:create": "wrangler d1 create nexo_restaurant",
+    "db:migrate:local": "wrangler d1 migrations apply nexo_restaurant --local",
+    "db:migrate:remote": "wrangler d1 migrations apply nexo_restaurant --remote",
+    "base:crear": "npm run db:create",
+    "base:local": "npm run db:migrate:local",
+    "base:remota": "npm run db:migrate:remote",
+    "deploy": "npm run build && wrangler pages deploy",
+    "desplegar": "npm run deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260804.1",
+    "@sveltejs/adapter-cloudflare": "^7.2.9",
+    "@sveltejs/kit": "^2.70.2",
+    "@sveltejs/vite-plugin-svelte": "^7.2.0",
+    "svelte": "^5.56.8",
+    "svelte-check": "^4.7.4",
+    "typescript": "^6.0.3",
+    "vite": "^8.2.0",
+    "wrangler": "^4.120.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "workerd@1.20260801.1": true
+  },
+  "dependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}

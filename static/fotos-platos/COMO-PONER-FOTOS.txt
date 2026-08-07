@@ -1,0 +1,12 @@
+FOTOS DE LOS PLATOS PARA LA TELE
+
+1. Entra a “Editar carta” desde la pantalla del salón.
+2. Toca el plato al que quieres ponerle foto.
+3. Toca “Tomar o elegir foto”. Puedes usar la cámara o escogerla de la galería.
+4. Espera el mensaje “Foto lista”. No hace falta copiar archivos ni publicar otra vez.
+
+Para cambiarla, elige otra foto en el mismo lugar. Para borrarla, toca “Quitar foto” y
+confirma con un segundo toque.
+
+Las bebidas no necesitan foto. Si un plato no tiene foto, la tele muestra
+su nombre y cantidad normalmente; nunca queda un recuadro roto.

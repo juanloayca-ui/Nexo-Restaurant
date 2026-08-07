@@ -1,0 +1,14 @@
+/* ===================================================================
+   src/app.css — punto de entrada unico de los estilos globales.
+
+   Los tokens de diseno NO viven aqui: viven en
+   src/lib/estilos/tokens.css, que es la ruta que fija el CONTRATO
+   (seccion 5 y mapa de archivos de la seccion 6). Este archivo solo
+   los encadena, para que importar "../app.css" o
+   "$lib/estilos/tokens.css" desde +layout.svelte de el mismo resultado
+   y nadie tenga dos copias de las variables desincronizandose.
+
+   Orden obligatorio: primero las variables, despues el reset que las usa.
+   =================================================================== */
+@import './lib/estilos/tokens.css';
+@import './lib/estilos/base.css';
