@@ -3,7 +3,7 @@
 **Etapa 1. Revisión 3 (categorías dinámicas).** Documento normativo. Todo agente implementador obedece
 este archivo al pie de la letra. Si algo no está aquí, se pregunta; no se inventa.
 
-Restaurante: Sabores Andinos — Cajabamba, Cajamarca, Perú.
+Restaurante: Sabores Andinos — Perú.
 Stack cerrado: **SvelteKit (Svelte 5, runas) + TypeScript + @sveltejs/adapter-cloudflare +
 Cloudflare D1 + polling con `fetch`.**
 Sin WebSockets. Sin dependencias nuevas fuera de las listadas en el mapa de archivos.

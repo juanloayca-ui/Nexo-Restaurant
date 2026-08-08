@@ -1,6 +1,6 @@
 # Estado de entrega — Etapa 1
 
-**Sistema de pedidos Sabores Andinos** · Cajabamba, Cajamarca
+**Sistema de pedidos Sabores Andinos** · Perú
 Escrito el 5 de agosto de 2026. Documento honesto de entrega, en español simple.
 
 Este documento dice **qué funciona, qué no se ha probado, qué puede salir mal y qué

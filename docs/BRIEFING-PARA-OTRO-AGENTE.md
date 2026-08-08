@@ -6,10 +6,13 @@
 
 Si vas a continuar el desarrollo, lee **en este orden**:
 
-1. [`HANDOFF.md`](HANDOFF.md) — contexto del proyecto entero, arquitectura y estado real.
-2. [`CONTRATO.md`](CONTRATO.md) — la fuente de verdad técnica: nombres de tabla, campos,
+1. [`README.md`](README.md) — el índice de la documentación, que mapea las guías en inglés
+   y el material en español.
+2. [`HANDOFF.md`](HANDOFF.md) — contexto del proyecto entero, arquitectura y estado real.
+3. [`CONTRATO.md`](CONTRATO.md) — la fuente de verdad técnica: nombres de tabla, campos,
    formas de JSON, reglas de negocio y tokens de diseño.
-3. [`DESPLIEGUE.md`](DESPLIEGUE.md) — instalación, entorno (Windows) y publicación.
+4. [`deployment.md`](deployment.md) y [`configuration.md`](configuration.md) — despliegue
+   en Cloudflare y adaptación a otro restaurante.
 
 > **Verifica antes de creer a cualquier documento.** El estado real se comprueba en un minuto:
 >

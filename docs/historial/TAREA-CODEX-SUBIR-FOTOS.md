@@ -55,7 +55,8 @@ para bebidas, ni cambios en el celular del mesero.
 
 ## 1. El problema
 
-Una de las cocineras **no sabe leer**. Por eso la tele muestra la foto del plato. La
+Parte del personal de cocina **puede no leer con fluidez**. Por eso la tele muestra la
+foto del plato: es un requisito de accesibilidad. La
 función ya existe y funciona: `src/lib/componentes/FotoPlato.svelte` pinta la imagen
 dentro de la tarjeta y, si no hay foto, el marco desaparece y el plato cae al diseño de
 texto.

@@ -51,7 +51,7 @@ columnas, rutas y endpoints salieron de consultar el sistema.
 
 ## El problema
 
-**Sabores Andinos** es un restaurante real en **Cajabamba, Cajamarca, Perú**.
+**Sabores Andinos** es un restaurante real en **Perú**.
 
 Antes de este sistema, la comunicación entre el salón y la cocina era **papel**: el
 mesero anotaba el pedido en una comandera, caminaba a la cocina y lo dejaba. Los
@@ -161,8 +161,9 @@ que obligan a republicar el sistema.
 **Todavía no hay fotos cargadas.** El mecanismo está listo y probado contra producción;
 falta que el dueño suba las de sus 24 platos.
 
-Motivo del requisito: **una de las cocineras no sabe leer.** Para ella la foto no es un
-adorno, es la comanda.
+Motivo del requisito: **parte del personal de cocina puede no leer con fluidez.** Cuando
+ese es el caso, la foto no es un adorno: es la comanda. Es un requisito de accesibilidad,
+no una mejora estética.
 
 ## "Se acabó" con restauración automática
 
@@ -1607,7 +1608,7 @@ Ver [sección 12](#12-decisiones-técnicas). Confundirlos rompe el aviso de olvi
 ### 5. Recuerda quién usa esto
 
 - Un mesero apurado, de pie, con una mano, bajo el sol
-- **Una cocinera que no sabe leer**
+- **Personal de cocina que puede no leer con fluidez** (por eso las fotos)
 - Un trabajador en el mercado con una bolsa en la mano
 - Un dueño que no programa
 

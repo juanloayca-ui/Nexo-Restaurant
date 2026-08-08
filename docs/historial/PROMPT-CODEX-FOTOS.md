@@ -14,7 +14,7 @@ quemarle el contexto antes de empezar.
 ```
 Proyecto: C:\dev\nexo-restaurant
 
-Sistema de pedidos salón-cocina de un restaurante en Cajabamba, Perú.
+Sistema de pedidos salón-cocina de un restaurante en Perú.
 SvelteKit + TypeScript sobre Cloudflare Pages, base D1. Todo el texto visible
 va en español peruano. El build apunta a ES2018 porque la cocina lo ve en una
 smart TV con Chromium viejo.
