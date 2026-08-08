@@ -1,5 +1,7 @@
 # Nexo Restaurant
 
+**English** · [Español](README.es.md)
+
 Open-source restaurant operations software for order taking, kitchen display, menu management, sales reporting, and expense tracking. Nexo Restaurant runs as a web application on Cloudflare and is designed for phones, tablets, and kitchen displays.
 
 > **Project status:** early-stage and under active development. The first real-world validation is taking place at Sabores Andinos, a restaurant in Peru. The current release still includes some pilot-specific operating rules; see [Current status](#current-status).
@@ -140,6 +142,10 @@ Detailed instructions and access-control warnings are in [docs/deployment.md](do
 
 ## Documentation
 
+Start at the [documentation index](docs/README.md), which maps both sets below.
+
+**English guides**
+
 - [Architecture](docs/architecture.md)
 - [Configuration](docs/configuration.md)
 - [Deployment](docs/deployment.md)
@@ -148,9 +154,23 @@ Detailed instructions and access-control warnings are in [docs/deployment.md](do
 - [Sabores Andinos validation case](docs/case-studies/sabores-andinos.md)
 - [Screenshots plan](docs/screenshots/README.md)
 
+**In-depth engineering material (Spanish)**
+
+- [`docs/CONTRATO.md`](docs/CONTRATO.md) — normative technical contract: schema, types, API contracts, business rules and design tokens. The source of truth before changing behaviour.
+- [`docs/HANDOFF.md`](docs/HANDOFF.md) — engineering onboarding: architecture, decisions and environment pitfalls.
+- [`docs/COMO-SE-USA.md`](docs/COMO-SE-USA.md) — end-user manual by role (waitstaff, kitchen, administration).
+- [`docs/estado/`](docs/estado/) — honest per-feature status reports, including what could not be tested.
+- [`docs/historial/`](docs/historial/) — archived work orders showing how each module was built.
+
+Release history is in [CHANGELOG.md](CHANGELOG.md).
+
+> Seed data in this repository is generic (11 tables of 4 seats, no preloaded menu). Documents that mention concrete dishes, prices or seat counts describe the Sabores Andinos installation, not a fresh deployment.
+
 ## Contributing
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, scope, and review expectations.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, scope, and review expectations, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations.
+
+Before changing behaviour, read the relevant section of [`docs/CONTRATO.md`](docs/CONTRATO.md).
 
 Security issues should not be filed as public issues. Follow [SECURITY.md](SECURITY.md).
 
