@@ -375,7 +375,7 @@
 </script>
 
 <svelte:head>
-	<title>Editar carta — Nexo Restaurant</title>
+	<title>Editar carta — Sabores Andinos</title>
 </svelte:head>
 
 <main class="pagina">

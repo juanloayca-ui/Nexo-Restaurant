@@ -79,7 +79,7 @@ export function obtenerDB(platform: Readonly<App.Platform> | undefined): D1Datab
 	if (!db) {
 		throw new ErrorNegocio(
 			'ERROR_INTERNO',
-			'No hay conexión con la base de datos. Falta configurar la base de Cloudflare.'
+			'No hay conexión con la base de datos. Avísale a Juan: falta configurar la base de Cloudflare.'
 		);
 	}
 	return db;
@@ -91,7 +91,7 @@ export function obtenerFotos(platform: Readonly<App.Platform> | undefined): R2Bu
 	if (!fotos) {
 		throw new ErrorNegocio(
 			'ERROR_INTERNO',
-			'No hay conexión con las fotos. Falta configurar el almacén de Cloudflare.'
+			'No hay conexión con las fotos. Avísale a Juan: falta configurar el almacén de Cloudflare.'
 		);
 	}
 	return fotos;

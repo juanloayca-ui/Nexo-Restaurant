@@ -1,5 +1,5 @@
 // =====================================================================
-// src/lib/tipos.ts — Tipos compartidos de Nexo Restaurant.
+// src/lib/tipos.ts — Tipos compartidos de Sabores Andinos.
 // Regla: los campos de datos van en snake_case (igual que en la base y
 // en el JSON de la API). Nada de traducir nombres entre capas.
 // Todos los tiempos son epoch en MILISEGUNDOS UTC.
@@ -159,7 +159,7 @@ export interface ItemDTO {
   alerta_olvido: boolean;
 }
 
-/** Una comanda vista por el mesero (incluye bebidas y anulados). */
+/** Una comanda operativa del mesero: incluye bebidas, excluye anulados. */
 export interface ComandaDTO {
   id: number;
   mesa_numero: number;

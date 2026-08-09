@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Herramientas del televisor</title>
+  <style>
+    body { margin: 0; padding: 32px; background: #101827; color: #fff; font-family: Arial, sans-serif; text-align: center; }
+    h1 { font-size: 34px; }
+    p { font-size: 21px; line-height: 1.45; }
+    a { display: block; margin: 24px auto; padding: 24px; max-width: 720px; border-radius: 14px; background: #20b87a; color: #fff; font-size: 27px; font-weight: bold; text-decoration: none; }
+    a:nth-of-type(2) { background: #2786d7; }
+    a:nth-of-type(3) { background: #8b5cf6; }
+    .note { color: #b8c3d9; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <h1>Panel de acceso a Android TV</h1>
+  <p>Prueba los botones en orden. Android debe pedir confirmación antes de abrir un panel del sistema.</p>
+
+  <a href="intent:#Intent;action=android.settings.MANAGE_APPLICATIONS_SETTINGS;end">1. Abrir aplicaciones instaladas</a>
+  <a href="intent:#Intent;action=android.settings.APPLICATION_DEVELOPMENT_SETTINGS;end">2. Abrir opciones de desarrollador</a>
+  <a href="intent:#Intent;action=android.settings.SETTINGS;end">3. Abrir ajustes completos de Android</a>
+
+  <p class="note">Esta página solo abre pantallas del propio sistema; no instala software ni concede permisos automáticamente.</p>
+</body>
+</html>

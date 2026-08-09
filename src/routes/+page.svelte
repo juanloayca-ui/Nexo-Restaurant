@@ -87,14 +87,14 @@
 </script>
 
 <svelte:head>
-	<title>Salón — Nexo Restaurant</title>
+	<title>Salón — Sabores Andinos</title>
 </svelte:head>
 
 <div class="salon">
 	<header class="cabecera">
 		<div class="reloj">
 			<span class="hora">{sugerencia ? sugerencia.hora_local : '--:--'}</span>
-			<span class="pie">Nexo Restaurant</span>
+			<span class="pie">Sabores Andinos</span>
 		</div>
 
 		<div class="acciones">

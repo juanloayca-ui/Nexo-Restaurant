@@ -80,7 +80,7 @@
 	});
 </script>
 
-<svelte:head><title>Panel de gastos — Nexo Restaurant</title></svelte:head>
+<svelte:head><title>Panel de gastos — Sabores Andinos</title></svelte:head>
 
 <main class="panel-gastos">
 	<header class="cabecera">

@@ -122,7 +122,6 @@ export const claseEstadoMesa = (estado: EstadoMesa): string =>
 
 // --- Textos fijos del CONTRATO seccion 8.9 (no reescribirlos a mano) ---
 export const MARCA_EDITADO = '(editado)';
-export const MARCA_ANULADO = 'ANULADO';
 export const ETIQUETA_DESCRIPCION = 'Descripción';
 export const ETIQUETA_ENTREGADO = 'Entregado';
 export const ETIQUETA_ANULAR = 'Anular plato';

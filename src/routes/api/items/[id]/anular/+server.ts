@@ -17,11 +17,9 @@
 // queda en el detalle de la venta con anulado = 1, que es exactamente el dato
 // que interesa mirar después.
 //
-// En la tele el renglón anulado sigue viéndose tachado y con la palabra
-// ANULADO durante GRACIA_ANULADO_MS (2 minutos) aunque la tarjeta ya no
-// tenga otros platos vivos: el cocinero tiene que enterarse de que deje de
-// prepararlo. Si la tarjeta se esfumara en silencio, seguiría cocinando.
-// Esa gracia la aplica la consulta de cocina de §1.3.
+// Una vez confirmado, el item desaparece de las vistas operativas de mesa y
+// cocina. La consulta histórica por item/comanda lo conserva y este endpoint
+// sigue pudiendo restituirlo de forma interna mientras la sesión esté abierta.
 //
 // EL SQL VIVE EN src/lib/servidor/consultas.ts, no aquí (§6).
 // =====================================================================
