@@ -26,7 +26,7 @@ Use separate D1 databases for production and preview. Sharing production data wi
 
 No application secrets are required by the current code. If future integrations need secrets, store them with Wrangler secrets or the Cloudflare dashboard. Do not add them to TOML, `.env`, documentation, screenshots, or shell scripts.
 
-The repository ignores `.env*` and `.dev.vars*`, except a deliberately tracked `.env.example` if one is introduced.
+The repository ignores `.env*` and `.dev.vars*`, except the deliberately tracked [`.env.example`](../.env.example). Copy it to `.dev.vars` for local development; no application secrets are required today, so it exists to give any future secret a documented home.
 
 ## Pilot-specific defaults
 

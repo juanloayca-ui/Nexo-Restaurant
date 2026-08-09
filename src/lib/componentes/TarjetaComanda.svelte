@@ -60,33 +60,11 @@
 	// estados (peticion, ventana de deshacer, fallos) vive en /cocina.
 	//
 	// -----------------------------------------------------------------
-	// POR QUE LA TARJETA PAGINA SUS PROPIOS PLATOS
-	//
-	// Un tercio de pantalla no da para una comanda larga: a 1080p, con
-	// la letra minima legible a 2 metros (24 px), en una tarjeta entran
-	// del orden de 3 a 8 renglones segun cuantas tarjetas haya vivas.
-	// La version anterior resolvia eso con `overflow: hidden` y un aviso
-	// "y N platos mas" que solo saltaba a partir del NOVENO plato: el
-	// recorte real empezaba en el segundo y el cocinero no se enteraba
-	// de nada. Una comanda de 4 platos mostraba 1. Eso es el sistema
-	// entero fallando en su unico trabajo.
-	//
-	// La solucion es la misma que el CONTRATO 5.2 ya usa un nivel mas
-	// arriba para las tarjetas, aplicada aqui a los renglones: se pagina
-	// y se rota, al mismo ritmo y sin animacion. Asi se mantiene
-	// "una comanda = una tarjeta" (CONTRATO 1.2) y ningun plato queda
-	// invisible, que es la regla que manda.
-	//
-	// Cuantos renglones entran NO se calcula con formulas: se MIDE sobre
-	// el layout real (offsetTop/offsetHeight). Es lo unico que sobrevive
-	// a que la tele declare 1280x720 en vez de 1920x1080.
+	// Todos los productos se muestran a la vez. La densidad se adapta sin
+	// carrusel, desplazamiento ni temporizadores propios de la tarjeta.
 	// =================================================================
-	import { untrack } from 'svelte';
-	import FotoPlato from './FotoPlato.svelte';
-
 	import {
 		ETIQUETA_EDAD,
-		MARCA_ANULADO,
 		MARCA_EDITADO,
 		edadComanda,
 		formatearCantidad,
@@ -104,12 +82,10 @@
 		 * puede tener la hora mal (CONTRATO seccion 7.2).
 		 */
 		ahora_ms?: number;
-		/**
-		 * Latido de rotacion. Lo lleva la pagina, no la tarjeta: asi las
-		 * nueve cambian de renglon a la vez y en la misma tanda que la
-		 * pagina, en vez de nueve relojes sueltos desincronizados.
-		 */
-		pulso?: number;
+		/** El tablero tiene 7 o más comandas y necesita densidad mayor. */
+		compacta_tablero?: boolean;
+		/** El tablero tiene 9 o más comandas: cinco columnas por dos filas. */
+		muy_compacta_tablero?: boolean;
 		/**
 		 * Esta tarjeta es la que tiene el foco del control remoto.
 		 * Lo manda la pagina y NO se deduce de :focus-within, que no
@@ -139,7 +115,8 @@
 	let {
 		comanda,
 		ahora_ms,
-		pulso = 0,
+		compacta_tablero = false,
+		muy_compacta_tablero = false,
 		enfocada = false,
 		apagada = false,
 		alerta = false,
@@ -165,112 +142,16 @@
 			: `Marcar que la comanda de la mesa ${comanda.mesa_numero} salió de cocina.`
 	);
 
-	// -----------------------------------------------------------------
-	// PAGINACION DE RENGLONES DENTRO DE LA TARJETA
-	// -----------------------------------------------------------------
+	let itemsVisibles = $derived(comanda.items.filter((item) => !item.anulado));
 
-	let ventana = $state<HTMLElement | undefined>(undefined);
-	let lista = $state<HTMLElement | undefined>(undefined);
-
-	/** Desplazamiento en px del primer renglon de cada pagina. Siempre >= 1. */
-	let desplazamientos = $state<number[]>([0]);
-	let paginaPlatos = $state(0);
-
-	const totalPaginas = $derived(desplazamientos.length);
-	const paginaSegura = $derived(Math.min(Math.max(0, paginaPlatos), totalPaginas - 1));
-	const desplazamiento = $derived(desplazamientos[paginaSegura] ?? 0);
-
-	/**
-	 * Mide, sobre el layout ya pintado, en cuantas paginas hay que partir
-	 * los renglones para que ninguno quede cortado.
-	 *
-	 * offsetTop/offsetHeight son propiedades de MAQUETACION: el transform
-	 * que desplaza la lista no las altera, asi que la medida sale igual
-	 * este donde este la ventana y no puede entrar en un bucle de
-	 * "mido -> muevo -> mido distinto".
-	 *
-	 * El pie con el boton le quita alto a la ventana, pero eso no cambia
-	 * nada aqui: se mide clientHeight del hueco REAL, no una formula. Por
-	 * eso el boton no pudo esconder ningun plato: los renglones que ya no
-	 * entran pasan a la pagina siguiente de la tarjeta.
-	 */
-	function medir(): void {
-		if (!ventana || !lista) return;
-
-		// Lo ya calculado se lee SIN rastrear: medir() corre dentro de un
-		// $effect y, si la lectura contara como dependencia, escribir el
-		// resultado volveria a disparar el mismo efecto.
-		const anterior = untrack(() => desplazamientos);
-
-		const alto = ventana.clientHeight;
-		const filas = lista.children;
-		if (alto <= 0 || filas.length === 0) {
-			if (anterior.length !== 1 || anterior[0] !== 0) desplazamientos = [0];
-			return;
-		}
-
-		const origen = (filas[0] as HTMLElement).offsetTop;
-		const nuevos: number[] = [0];
-		let base = 0;
-		let inicioActual = 0;
-
-		for (let i = 0; i < filas.length; i++) {
-			const fila = filas[i] as HTMLElement;
-			const arriba = fila.offsetTop - origen;
-			const abajo = arriba + fila.offsetHeight;
-			// `i > inicioActual` garantiza que cada pagina lleve al menos un
-			// renglon: un plato con una descripcion larguisima que no entre
-			// ni el solo se muestra igual, cortado, pero se muestra.
-			if (abajo - base > alto && i > inicioActual) {
-				base = arriba;
-				nuevos.push(base);
-				inicioActual = i;
-			}
-		}
-
-		const iguales =
-			nuevos.length === anterior.length && nuevos.every((v, i) => v === anterior[i]);
-		if (!iguales) desplazamientos = nuevos;
-	}
-
-	let firmaItems = '';
-	let ultimoPulso = -1;
-
-	$effect(() => {
-		// Dependencias explicitas: los renglones y el latido de la pagina.
-		const platos = comanda.items;
-		const latido = pulso;
-		const firma = platos.map((i) => i.id).join(',');
-
-		medir();
-
-		untrack(() => {
-			if (firma !== firmaItems) {
-				// Cambio la comanda (llego un plato, se entrego otro): se vuelve
-				// al principio para no dejar al cocinero mirando el final.
-				firmaItems = firma;
-				paginaPlatos = 0;
-			} else if (latido !== ultimoPulso && desplazamientos.length > 1) {
-				paginaPlatos = (paginaPlatos + 1) % desplazamientos.length;
-			}
-			ultimoPulso = latido;
-		});
-	});
-
-	$effect(() => {
-		// La tele puede cambiar de resolucion al encenderse o al salir del
-		// modo de ahorro. Sin esto la medida se quedaria con la vieja.
-		const alRedimensionar = (): void => medir();
-		window.addEventListener('resize', alRedimensionar, false);
-		return () => window.removeEventListener('resize', alRedimensionar, false);
-	});
-
-	// Densidad: una comanda larga baja un escalon de tipografia antes de
-	// ponerse a paginar, para que entren mas renglones de una vez. El
+	// Densidad: 1–3 platos conservan la escala grande; 4–5 bajan un
+	// escalon y 6 o mas usan la escala compacta. El sexto renglon, junto
+	// con una indicacion de dos lineas, necesita ese ultimo escalon para
+	// no invadir el boton en una tarjeta de la segunda fila a 1280x720. El
 	// escalon mas chico del nombre es --txt-sm (24 px en la escala de
 	// tele), el minimo legible a 2 metros que fija el CONTRATO 5.
-	let densa = $derived(comanda.items.length > 4);
-	let compacta = $derived(comanda.items.length > 6);
+	let densa = $derived(itemsVisibles.length > 3);
+	let compacta = $derived(itemsVisibles.length > 5);
 </script>
 
 <article
@@ -280,6 +161,8 @@
 	class:rojo={edad === 'ROJO'}
 	class:densa
 	class:compacta
+	class:tableroCompacto={compacta_tablero}
+	class:tableroMuyCompacto={muy_compacta_tablero}
 	class:enfocada
 	class:apagada
 	class:alerta
@@ -292,33 +175,19 @@
 		</span>
 		<span class="tiempo">
 			<span class="minutos">{formatearMinutos(minutos)}</span>
-			{#if totalPaginas > 1}
-				<!-- Indicador de pagina (CONTRATO 8.6), aqui aplicado a los
-				     renglones: el cocinero ve que la comanda sigue. -->
-				<span class="pagina">{paginaSegura + 1} de {totalPaginas}</span>
-			{/if}
 		</span>
 	</header>
 
-	<div class="ventana" bind:this={ventana}>
-		<ul class="platos" bind:this={lista} style="transform: translateY(-{desplazamiento}px);">
-			{#each comanda.items as item (item.id)}
-				<li class="plato" class:entregado={item.entregado} class:anulado={item.anulado}>
+	<div class="ventana">
+		<ul class="platos">
+			{#each itemsVisibles as item (item.id)}
+				<li class="plato" class:entregado={item.entregado}>
 					<span class="cantidad">{formatearCantidad(item.cantidad)}</span>
-					<FotoPlato
-						codigo={item.codigo}
-						nombre={item.nombre}
-						foto_actualizada_en={item.foto_actualizada_en}
-						oncambio={medir}
-					/>
 					<span class="cuerpo">
 						<span class="linea">
 							<span class="nombre">{item.nombre}</span>
 							{#if item.editado}
 								<span class="editado">{MARCA_EDITADO}</span>
-							{/if}
-							{#if item.anulado}
-								<span class="marca-anulado">{MARCA_ANULADO}</span>
 							{/if}
 						</span>
 						{#if item.nota}
@@ -377,7 +246,6 @@
 	   MOVIMIENTO: la unica transicion de toda la pantalla es la de esta
 	   tarjeta al apagarse dentro de la ventana de deshacer, y esta
 	   apagada explicitamente en prefers-reduced-motion (abajo del todo).
-	   El cambio de pagina de renglones sigue siendo instantaneo.
 	   ================================================================= */
 
 	.tarjeta {
@@ -421,6 +289,7 @@
 		--tam-nombre: var(--txt-lg); /* 36 px */
 		--tam-nota: var(--txt-sm); /* 24 px */
 		--tam-boton: var(--txt-base); /* 28 px */
+		--separacion-plato: var(--esp-2);
 	}
 
 	.verde {
@@ -439,6 +308,7 @@
 		--tam-cantidad: var(--txt-lg); /* 36 px */
 		--tam-nombre: var(--txt-base); /* 28 px */
 		--tam-boton: var(--txt-sm); /* 24 px */
+		--separacion-plato: var(--esp-1);
 	}
 	.compacta {
 		--tam-mesa: var(--txt-lg); /* 36 px */
@@ -447,6 +317,27 @@
 		--tam-nombre: var(--txt-sm); /* 24 px */
 		--tam-nota: var(--txt-xs); /* 20 px */
 		--tam-boton: var(--txt-sm); /* 24 px, el minimo legible a 2 m */
+		--separacion-plato: 0;
+	}
+
+	/* Densidad del TABLERO completo. Nunca baja de 20 px: en la TV real
+	   ese es el piso legible a distancia. */
+	.tableroCompacto {
+		padding: var(--esp-1) var(--esp-2);
+		--tam-mesa: var(--txt-base); /* 28 px */
+		--tam-minutos: var(--txt-sm); /* 24 px */
+		--tam-cantidad: var(--txt-base); /* 28 px */
+		--tam-nombre: var(--txt-sm); /* 24 px */
+		--tam-nota: var(--txt-xs); /* 20 px */
+		--tam-boton: var(--txt-xs); /* 20 px */
+		--separacion-plato: 0;
+	}
+
+	.tableroMuyCompacto {
+		--tam-mesa: var(--txt-sm); /* 24 px */
+		--tam-minutos: var(--txt-xs); /* 20 px */
+		--tam-cantidad: var(--txt-sm); /* 24 px */
+		--tam-nombre: var(--txt-xs); /* 20 px */
 	}
 
 	/* ------------------------------- cabecera ------------------------ */
@@ -464,6 +355,11 @@
 		margin-bottom: var(--esp-1);
 		padding-bottom: var(--esp-1);
 		border-bottom: 2px solid var(--color-borde);
+	}
+
+	.tableroCompacto .cabecera {
+		margin-bottom: 0;
+		padding-bottom: var(--esp-1);
 	}
 
 	.identidad {
@@ -487,6 +383,11 @@
 		color: var(--color-texto-suave);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+	}
+
+	.tableroCompacto .hora,
+	.tableroCompacto .tiempo {
+		padding-left: var(--esp-1);
 	}
 
 	.tiempo {
@@ -514,26 +415,14 @@
 		color: var(--edad-rojo);
 	}
 
-	.pagina {
-		padding-left: var(--esp-2);
-		font-size: var(--tam-nota);
-		font-weight: var(--peso-medio);
-		color: var(--color-texto-suave);
-		white-space: nowrap;
-	}
-
 	/* ------------------------------- platos -------------------------- */
 
-	/*
-	   La ventana recorta; la lista se desplaza dentro de ella de pagina
-	   en pagina. Los renglones que no se ven AHORA siguen en el DOM: por
-	   eso se pueden medir siempre y por eso el reparto no oscila.
-	*/
+	/* Flujo normal: ningún plato se recorta ni se desplaza. */
 	.ventana {
 		position: relative;
 		flex: 1 1 auto;
 		min-height: 0;
-		overflow: hidden;
+		overflow: visible;
 	}
 
 	.platos {
@@ -542,8 +431,8 @@
 
 	.plato {
 		display: flex;
-		align-items: stretch;
-		padding-bottom: var(--esp-1);
+		align-items: flex-start;
+		padding-bottom: var(--separacion-plato);
 	}
 
 	.cantidad {
@@ -553,9 +442,9 @@
 		font-weight: var(--peso-fuerte);
 		color: var(--color-texto);
 		font-variant-numeric: tabular-nums;
-		line-height: 1;
+		line-height: 1.05;
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 	}
 
 	.cuerpo {
@@ -563,7 +452,7 @@
 		min-width: 0;
 		/* Bloque: la descripcion cae debajo del nombre. */
 		display: block;
-		align-self: center;
+		align-self: flex-start;
 	}
 
 	.linea {
@@ -574,6 +463,11 @@
 		font-size: var(--tam-nombre);
 		font-weight: var(--peso-medio);
 		color: var(--color-texto);
+		/* El ancho liberado por la foto se usa completo. Las palabras solo
+		   parten en espacios naturales; nunca se truncan ni se ocultan. */
+		word-break: normal;
+		overflow-wrap: normal;
+		hyphens: none;
 	}
 
 	/* La descripcion del plato, debajo del nombre y en otro color. */
@@ -597,6 +491,12 @@
 		background: var(--edad-ambar-fondo);
 	}
 
+	.tableroCompacto .indicacion {
+		margin-top: 0;
+		padding: 0 var(--esp-1);
+		border-width: 2px;
+	}
+
 	.simbolo-indicacion {
 		flex: 0 0 auto;
 		width: 1.25em;
@@ -613,18 +513,17 @@
 		line-height: 1;
 	}
 
-	.editado,
-	.marca-anulado {
+	.tableroCompacto .simbolo-indicacion {
+		margin-right: var(--esp-1);
+	}
+
+	.editado {
 		padding-left: var(--esp-2);
 		font-size: var(--tam-nota);
 		font-weight: var(--peso-fuerte);
 		/* Rojo de la escala de tele (CONTRATO 5.1). */
 		color: var(--edad-rojo);
 		white-space: nowrap;
-	}
-
-	.marca-anulado {
-		letter-spacing: 0.06em;
 	}
 
 	/* Ya servido: se deja a la vista para que la comanda se lea completa,
@@ -640,22 +539,15 @@
 		text-decoration: line-through;
 	}
 
-	/* Anulado: tachado y con la palabra ANULADO. Se ve dos minutos aunque
-	   la tarjeta ya no tenga otros platos vivos, para que el cocinero se
-	   entere de que deje de prepararlo (CONTRATO 1.4). */
-	.anulado .nombre,
-	.anulado .cantidad,
-	.anulado .nota,
-	.anulado .indicacion {
-		color: var(--color-texto-suave);
-		text-decoration: line-through;
-	}
-
 	/* --------------------------- boton de salida --------------------- */
 
 	.pie {
 		flex: 0 0 auto;
 		padding-top: var(--esp-1);
+	}
+
+	.tableroCompacto .pie {
+		padding-top: 0;
 	}
 
 	.salida {
@@ -671,13 +563,7 @@
 		font-weight: var(--peso-fuerte);
 		line-height: 1.15;
 		text-align: center;
-		/*
-		   Una sola linea SIEMPRE. Si el texto pudiera envolver, el pie
-		   crecería al cambiar de "Salió de cocina" a "Salió ✓ · OK para
-		   deshacer", la ventana de platos encogeria y la tarjeta se
-		   repaginaria sola justo mientras el cocinero la mira. Con nowrap
-		   el alto del pie es constante y la medida no se mueve.
-		*/
+		/* Una sola línea siempre: el pie conserva su altura al deshacer. */
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -685,6 +571,10 @@
 			background-color var(--transicion),
 			border-color var(--transicion),
 			color var(--transicion);
+	}
+
+	.tableroCompacto .salida {
+		padding: 0 var(--esp-1);
 	}
 
 	/*

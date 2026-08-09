@@ -12,9 +12,9 @@
 	//
 	// Reglas que respeta:
 	//  - BORRADOR: se puede quitar (seccion 3.5). No se puede anular.
-	//  - PEDIDO: se puede anular y desanular (seccion 3.8).
+	//  - PEDIDO: se puede anular (seccion 3.8).
 	//  - ENTREGADO: ya se sirvio; ni se anula ni se borra (seccion 1.4).
-	//  - ANULADO: no se edita hasta quitarle la anulacion (seccion 3.4).
+	//  - ANULADO: deja de llegar a la vista operativa y la hoja se desmonta.
 	//  - Guardar sobre un item ya enviado lo marca "(editado)", pero NO
 	//    reinicia el contador de la tarjeta ni la reordena: eso lo
 	//    garantiza el servidor; aqui solo se mandan cantidad y nota.
@@ -32,7 +32,6 @@
 	import {
 		ETIQUETA_ANULAR,
 		ETIQUETA_DESCRIPCION,
-		MARCA_ANULADO,
 		formatearSoles
 	} from '$lib/formato';
 	import type { CuerpoEditarItem, ItemDTO } from '$lib/tipos';
@@ -48,7 +47,7 @@
 		/** Solo tiene sentido con un BORRADOR. */
 		onquitar?: () => void;
 		/** Solo tiene sentido con un item ya enviado. */
-		onanular?: (anulado: boolean) => void;
+		onanular?: () => void;
 	}
 
 	let { item, guardando = false, onguardar, oncerrar, onquitar, onanular }: Props = $props();
@@ -84,7 +83,7 @@
 
 	let esBorrador = $derived(item.estado === 'BORRADOR');
 	let esPedido = $derived(item.estado === 'PEDIDO');
-	let bloqueado = $derived(item.anulado || guardando);
+	let bloqueado = $derived(guardando);
 
 	let notaLimpia = $derived(nota.trim().replace(/\s+/g, ' ').slice(0, TOPE_NOTA));
 
@@ -120,20 +119,8 @@
 
 		<header class="cabecera">
 			<h2 class="titulo" id={idTitulo}>{item.nombre}</h2>
-			<p class="precio">
-				{formatearSoles(item.precio_centavos)} c/u
-				{#if item.anulado}
-					<span class="es-anulado">· {MARCA_ANULADO}</span>
-				{/if}
-			</p>
+			<p class="precio">{formatearSoles(item.precio_centavos)} c/u</p>
 		</header>
-
-		{#if item.anulado}
-			<p class="aviso">
-				Este producto está anulado: no se
-				cobra ni lo prepara la cocina. Quítale la anulación si lo quieres volver a usar.
-			</p>
-		{/if}
 
 		<section class="bloque">
 			<h3 class="rotulo">Cantidad</h3>
@@ -183,26 +170,15 @@
 				</Boton>
 			{/if}
 
-			{#if esPedido && !item.anulado && onanular}
+			{#if esPedido && onanular}
 				<Boton
 					variante="peligro"
 					ancho
 					confirmar="¿Lo anulo? Toca otra vez"
 					deshabilitado={guardando}
-					ontocar={() => onanular?.(true)}
+					ontocar={() => onanular?.()}
 				>
 					{ETIQUETA_ANULAR}
-				</Boton>
-			{/if}
-
-			{#if item.anulado && onanular}
-				<Boton
-					variante="secundario"
-					ancho
-					deshabilitado={guardando}
-					ontocar={() => onanular?.(false)}
-				>
-					Quitarle la anulación
 				</Boton>
 			{/if}
 
@@ -272,21 +248,6 @@
 		margin-top: var(--esp-1);
 		font-size: var(--txt-sm);
 		color: var(--color-texto-suave);
-	}
-
-	.es-anulado {
-		color: var(--color-peligro);
-		font-weight: var(--peso-fuerte);
-	}
-
-	.aviso {
-		margin-bottom: var(--esp-4);
-		padding: var(--esp-3);
-		border-radius: var(--radio-md);
-		border: 2px solid var(--color-peligro);
-		background-color: var(--color-peligro-suave);
-		color: var(--color-peligro);
-		font-size: var(--txt-sm);
 	}
 
 	.bloque {

@@ -4,9 +4,9 @@
 // `numero` es 1..11. El celular la sondea cada REFRESCO_MESA_MS (5 s)
 // mientras la pantalla esté visible.
 //
-// Trae la mesa completa: comandas ya enviadas de la más antigua a la más
-// nueva (con bebidas y con anulados, que aquí SÍ se ven, al revés que en la
-// tele) y los borradores todavía sin mandar.
+// Trae la vista operativa de la mesa: comandas ya enviadas de la más antigua
+// a la más nueva (con bebidas, pero sin items anulados) y los borradores
+// todavía sin mandar. Los anulados permanecen en la base y en la historia.
 //
 // Si la mesa está libre viene igual, con estado 'LIBRE', sesion_id null,
 // listas vacías y totales en 0: la pantalla nunca se queda sin datos.

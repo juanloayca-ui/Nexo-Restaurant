@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Security vulnerability / Vulnerabilidad de seguridad
+    url: https://github.com/juanloayca-ui/Nexo-Restaurant/security/advisories/new
+    about: Report security issues privately. Do not open a public issue. / Reporta en privado; no abras un issue público.
+  - name: 📖 Documentation / Documentación
+    url: https://github.com/juanloayca-ui/Nexo-Restaurant/tree/main/docs
+    about: Read the technical contract and guides before contributing. / Lee el contrato técnico y las guías antes de contribuir.

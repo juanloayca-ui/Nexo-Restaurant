@@ -1,5 +1,5 @@
 /* ===================================================================
-   TOKENS — Nexo Restaurant
+   TOKENS — Sabores Andinos
    Escala CELULAR = por defecto. Escala TV = [data-escala="tv"].
 
    El atributo data-escala lo pone el SERVIDOR en src/hooks.server.ts
@@ -93,8 +93,8 @@
 
 	/* --- Cuadriculas --- */
 	--columnas-salon: 2; /* celular vertical */
-	--columnas-cocina: 3; /* la tele SIEMPRE 3 columnas */
-	--filas-cocina: 3; /* 3 x 3 = 9 tarjetas por pagina */
+	--columnas-cocina: 3; /* base; /cocina adapta 3, 4 o 5 segun comandas */
+	--filas-cocina: 2; /* hasta 10 comandas simultaneas, sin paginas */
 
 	/* --- Control remoto de la tele ---
 	   El foco tiene que verse a 2 metros y NO poder confundirse con el

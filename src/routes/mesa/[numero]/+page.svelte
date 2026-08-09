@@ -119,8 +119,18 @@
 	const numero = $derived(data.numero);
 	const cartaActiva = $derived(manual ? manual.carta_id : sugerencia ? sugerencia.carta_id : null);
 	const carta = $derived(cartaActiva && cartas ? cartas[cartaActiva] : null);
-	const comandas = $derived(mesa ? mesa.comandas : []);
-	const borradores = $derived(mesa ? mesa.borradores : []);
+	/** Defensa visual: una respuesta antigua tampoco puede volver a dibujar anulados. */
+	const comandas = $derived(
+		mesa
+			? mesa.comandas
+					.map((comanda) => ({
+						...comanda,
+						items: comanda.items.filter((item) => !item.anulado)
+					}))
+					.filter((comanda) => comanda.items.length > 0)
+			: []
+	);
+	const borradores = $derived(mesa ? mesa.borradores.filter((item) => !item.anulado) : []);
 	const hayBorradores = $derived(borradores.length > 0);
 	const haySesion = $derived(mesa !== null && mesa.sesion_id !== null);
 	const totalMostrado = $derived(mesa ? mesa.total_con_borradores_centavos : 0);
@@ -132,11 +142,11 @@
 	);
 	function buscarItem(detalle: MesaDetalleDTO, id: number): ItemDTO | null {
 		for (const borrador of detalle.borradores) {
-			if (borrador.id === id) return borrador;
+			if (!borrador.anulado && borrador.id === id) return borrador;
 		}
 		for (const comanda of detalle.comandas) {
 			for (const item of comanda.items) {
-				if (item.id === id) return item;
+				if (!item.anulado && item.id === id) return item;
 			}
 		}
 		return null;
@@ -374,14 +384,14 @@
 		});
 	}
 
-	function anularItem(anulado: boolean): void {
+	function anularItem(): void {
 		const id = idEnEdicion;
 		if (id === null || ocupado) return;
 		guardandoItem = true;
 		void ejecutar(async () => {
 			await pedirAPI(`/api/items/${id}/anular`, {
 				method: 'POST',
-				body: JSON.stringify({ anulado })
+				body: JSON.stringify({ anulado: true })
 			});
 		}).then((salioBien) => {
 			guardandoItem = false;
@@ -538,7 +548,7 @@
 </script>
 
 <svelte:head>
-	<title>Mesa {data.numero} — Nexo Restaurant</title>
+	<title>Mesa {data.numero} — Sabores Andinos</title>
 </svelte:head>
 
 {#if !data.valido}

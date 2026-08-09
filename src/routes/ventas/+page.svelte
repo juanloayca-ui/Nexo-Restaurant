@@ -147,7 +147,7 @@
 </script>
 
 <svelte:head>
-	<title>Ventas — Nexo Restaurant</title>
+	<title>Ventas — Sabores Andinos</title>
 </svelte:head>
 
 <main class="ventas">

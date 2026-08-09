@@ -32,3 +32,10 @@ Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Investigacion del televisor (Kitchen Display): el conocimiento se preserva en
+# docs/hardware/TV_SETUP.md; los binarios de terceros y los artefactos de
+# extraccion no se redistribuyen.
+tv-panel/
+*.apk
+window.xml

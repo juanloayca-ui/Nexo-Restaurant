@@ -8,18 +8,17 @@
 	//
 	// Marcas:
 	//  - "(editado)" en rojo, al costado del renglon (seccion 8.5).
-	//  - "ANULADO" tachado (seccion 1.4).
 	//  - parpadeo .olvido si el plato lleva mas de 15 min sin entregarse
 	//    (seccion 7.2). El parpadeo se apaga solo con
 	//    prefers-reduced-motion, que ya esta resuelto en tokens.css.
 	//
 	// Este componente NO decide nada: avisa que tocaron. Quien lo usa
-	// sabe si el toque significa entregar, desentregar o abrir la hoja
-	// (un BORRADOR no se puede entregar; un anulado tampoco).
+	// sabe si el toque significa entregar, desentregar o abrir la hoja.
+	// Un anulado no llega aquí; la guarda del markup evita pintarlo incluso
+	// si una respuesta antigua intenta reutilizar el componente.
 	// =================================================================
 	import {
 		ETIQUETA_ENTREGADO,
-		MARCA_ANULADO,
 		MARCA_EDITADO,
 		formatearCantidad,
 		formatearSoles,
@@ -67,22 +66,21 @@
 	);
 
 	let etiquetaPrincipal = $derived(
-		item.anulado
-			? `${item.nombre}, anulado`
-			: esBorrador
-				? `Editar ${item.nombre}, sin enviar`
-				: entregado
-					? `${item.nombre}, entregado. Tocar para deshacer`
-					: `Marcar ${item.nombre} como entregado`
+		esBorrador
+			? `Editar ${item.nombre}, sin enviar`
+			: entregado
+				? `${item.nombre}, entregado. Tocar para deshacer`
+				: `Marcar ${item.nombre} como entregado`
 	);
 </script>
 
-<div class="fila" class:olvido={olvidado} class:anulado={item.anulado} class:entregado>
+{#if !item.anulado}
+<div class="fila" class:olvido={olvidado} class:entregado>
 	<button
 		type="button"
 		class="principal"
 		aria-label={etiquetaPrincipal}
-		aria-pressed={esBorrador || item.anulado ? undefined : entregado}
+		aria-pressed={esBorrador ? undefined : entregado}
 		disabled={ocupado}
 		onclick={() => onprincipal?.()}
 	>
@@ -93,9 +91,6 @@
 				<span class="nombre">{item.nombre}</span>
 				{#if item.editado}
 					<span class="marca-editado">{MARCA_EDITADO}</span>
-				{/if}
-				{#if item.anulado}
-					<span class="marca-anulado">{MARCA_ANULADO}</span>
 				{/if}
 			</span>
 
@@ -143,6 +138,7 @@
 		</svg>
 	</button>
 </div>
+{/if}
 
 <style>
 	.fila {
@@ -212,12 +208,6 @@
 		color: var(--color-peligro);
 	}
 
-	.marca-anulado {
-		font-size: var(--txt-sm);
-		font-weight: var(--peso-fuerte);
-		letter-spacing: 0.04em;
-		color: var(--color-peligro);
-	}
 
 	.sin-enviar {
 		color: var(--color-aviso);
@@ -264,13 +254,5 @@
 	.entregado .cantidad {
 		color: var(--color-texto-suave);
 		font-weight: var(--peso-normal);
-	}
-
-	/* Anulado: tachado, igual que en la tele. */
-	.anulado .nombre,
-	.anulado .nota,
-	.anulado .precio {
-		text-decoration: line-through;
-		color: var(--color-texto-suave);
 	}
 </style>

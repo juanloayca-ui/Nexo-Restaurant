@@ -30,15 +30,15 @@ export async function exportarReporteVentas(datos: DatosVentas): Promise<string>
 	const XLSX = await import('xlsx');
 	const libro = XLSX.utils.book_new();
 	libro.Props = {
-		Title: 'Reporte de ventas — Nexo Restaurant',
+		Title: 'Reporte de ventas — Sabores Andinos',
 		Subject: `Ventas del ${datos.filtros.desde} al ${datos.filtros.hasta}`,
-		Author: 'Nexo Restaurant'
+		Author: 'Sabores Andinos'
 	};
 
 	const turno =
 		datos.filtros.turno === 'TODOS' ? 'Todos' : NOMBRES_CARTA[datos.filtros.turno];
 	const resumen = [
-		['Reporte de ventas — Nexo Restaurant', ''],
+		['Reporte de ventas — Sabores Andinos', ''],
 		['Desde', datos.filtros.desde],
 		['Hasta', datos.filtros.hasta],
 		['Turno', turno],

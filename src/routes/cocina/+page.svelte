@@ -27,7 +27,7 @@
 
 	La tarjeta la dibuja $lib/componentes/TarjetaComanda.svelte, que es la
 	unica que existe (CONTRATO 6). Esta pagina se ocupa del tablero: que
-	tarjetas entran, en cuantas filas, la paginacion, el sondeo, el foco
+	tarjetas entran, el grid adaptativo, el sondeo, el foco
 	del control remoto y la ventana de deshacer.
 	=====================================================================
 -->
@@ -42,9 +42,7 @@
 	} from '$lib/componentes/TarjetaComanda.svelte';
 	import {
 		REFRESCO_COCINA_MS,
-		INTERPOLACION_MINUTOS_MS,
-		TARJETAS_POR_PAGINA_COCINA,
-		ROTACION_PAGINA_COCINA_MS
+		INTERPOLACION_MINUTOS_MS
 	} from '$lib/constantes';
 	import type {
 		ComandaCocinaDTO,
@@ -68,22 +66,6 @@
 	const ESPERAS_REINTENTO = [3_000, 6_000, 12_000, 30_000];
 
 	/**
-	 * Columnas del tablero. El CONTRATO 5.1 dice que la tele va SIEMPRE a
-	 * tres columnas; el token --columnas-cocina lleva el mismo numero y de
-	 * ahi sale TARJETAS_POR_PAGINA_COCINA (3 x 3 = 9).
-	 *
-	 * Tambien es la ANCHURA DE LA CUADRICULA para el control remoto: la
-	 * flecha de abajo salta tres posiciones, no una. Sin esto, "abajo"
-	 * seria "la siguiente del DOM" y en una cuadricula eso es moverse a la
-	 * derecha, que es exactamente el bug que hace marcar la comanda
-	 * equivocada.
-	 */
-	const COLUMNAS_COCINA = 3;
-
-	/** Filas maximas del tablero. Mas que esto no se lee a 2 metros. */
-	const FILAS_MAXIMAS = Math.ceil(TARJETAS_POR_PAGINA_COCINA / COLUMNAS_COCINA);
-
-	/**
 	 * Ventana de deshacer (regla 5 del cliente). Seis segundos: lo justo
 	 * para que el cocinero se de cuenta de que marco la tarjeta de al lado
 	 * y lo corrija sin tener que bajar a buscar a nadie. No es un paso
@@ -91,18 +73,6 @@
 	 * el primer toque.
 	 */
 	const VENTANA_DESHACER_MS = 6_000;
-
-	/**
-	 * Cuanto se queda quieta la rotacion automatica despues de que el
-	 * cocinero toque cualquier tecla o mueva el foco.
-	 *
-	 * Sin esto, la pagina rota cada 12 s debajo de las manos: el cocinero
-	 * apunta a la comanda de la mesa 4, el tablero cambia y el OK cae
-	 * sobre otra comanda. Veinte segundos dan de sobra para elegir y
-	 * marcar, y la rotacion vuelve sola sin que nadie tenga que
-	 * "desactivarla".
-	 */
-	const PAUSA_ROTACION_MS = 20_000;
 
 	/**
 	 * Tope de espera para que el servidor vuelva a listar una comanda
@@ -138,7 +108,6 @@
 	let comandas = $state<ComandaCocinaDTO[]>(semilla ? semilla.comandas : []);
 	let horaServidor = $state<string>(semilla ? semilla.hora_local : '--:--');
 	let sinConexion = $state<boolean>(false);
-	let pagina = $state<number>(0);
 
 	/**
 	 * ¿Llegaron datos ALGUNA vez? Sin esto, una tele que arranca sin red
@@ -166,16 +135,6 @@
 
 	/** Reloj del servidor interpolado. Se refresca cada sondeo y cada 15 s. */
 	let ahoraEstimado = $state<number>(Date.now() + desfaseMs);
-
-	/**
-	 * Latido de rotacion. Sube uno cada ROTACION_PAGINA_COCINA_MS y lo
-	 * reciben todas las tarjetas: las que tienen mas platos de los que
-	 * entran avanzan de renglon todas a la vez, no cada una por su lado.
-	 */
-	let pulso = $state<number>(0);
-
-	/** El cocinero acaba de tocar el control: la rotacion se queda quieta. */
-	let navegando = $state<boolean>(false);
 
 	/** Aviso grande de fallo de escritura. null = no hay nada que avisar. */
 	let avisoFallo = $state<string | null>(null);
@@ -298,16 +257,12 @@
 	}
 
 	/**
-	 * ¿Hay alguna marca en una fase que dure SEGUNDOS? Solo esas congelan
-	 * la rotacion y aplazan la recarga por despliegue.
+	 * ¿Hay alguna marca en una fase que dure SEGUNDOS? Solo esas aplazan la
+	 * recarga por despliegue.
 	 *
 	 * 'error_deshacer' y 'restaurando' quedan fuera a proposito. Una
 	 * tarjeta trabada en error se queda en pantalla hasta que alguien la
-	 * resuelva, y si eso congelara la rotacion, con mas de nueve comandas
-	 * vivas las de la pagina 2 en adelante se volverian invisibles por
-	 * tiempo indefinido. El CONTRATO 5.2 es tajante en eso: ninguna
-	 * comanda puede quedar invisible. La tarjeta con error vuelve en cada
-	 * vuelta de la rotacion, y el aviso grande ya se mostro.
+	 * resuelva, pero no debe impedir una recarga futura para siempre.
 	 */
 	function hayMarcaEnCurso(): boolean {
 		for (let i = 0; i < marcas.length; i++) {
@@ -352,32 +307,36 @@
 		return unidas;
 	}
 
-	const tablero = $derived(mezclarTablero(comandas, marcas));
+	/**
+	 * El servidor ya excluye anulados. Este filtro impide que una semilla o
+	 * respuesta antigua los vuelva a pintar durante una actualización.
+	 */
+	function soloOperativas(lista: ComandaCocinaDTO[]): ComandaCocinaDTO[] {
+		const resultado: ComandaCocinaDTO[] = [];
+		for (let i = 0; i < lista.length; i++) {
+			const comanda = lista[i];
+			const items = comanda.items.filter((item) => !item.anulado);
+			if (items.length === 0) continue;
+			resultado.push(items.length === comanda.items.length ? comanda : { ...comanda, items });
+		}
+		return resultado;
+	}
 
-	const totalPaginas = $derived(Math.max(1, Math.ceil(tablero.length / TARJETAS_POR_PAGINA_COCINA)));
-
-	/** Red de seguridad: nunca se pinta una pagina que ya no existe. */
-	const paginaSegura = $derived(Math.min(Math.max(0, pagina), totalPaginas - 1));
-
-	const visibles = $derived(
-		tablero.slice(
-			paginaSegura * TARJETAS_POR_PAGINA_COCINA,
-			paginaSegura * TARJETAS_POR_PAGINA_COCINA + TARJETAS_POR_PAGINA_COCINA
-		)
-	);
+	const operativas = $derived(soloOperativas(comandas));
+	const tablero = $derived(mezclarTablero(operativas, marcas));
 
 	/**
-	 * Filas que de verdad hacen falta en esta pagina.
-	 *
-	 * El tablero repartia siempre en tres filas, asi que con dos comandas
-	 * vivas cada tarjeta se quedaba con un tercio de pantalla —y sus
-	 * platos recortados— mientras los otros dos tercios estaban en negro.
-	 * Con las filas justas, una comanda sola ocupa el alto entero y le
-	 * entran todos los renglones sin tener que paginar nada.
+	 * Distribucion estable para la relacion 16:9 de la tele. Hasta diez
+	 * comandas se resuelven en dos filas y nunca se corta el arreglo.
+	 * Una sola comanda conserva un tercio del ancho y media pantalla de alto,
+	 * suficiente para leerla sin convertirla en un cartel desproporcionado.
 	 */
-	const filasCocina = $derived(
-		Math.min(FILAS_MAXIMAS, Math.max(1, Math.ceil(visibles.length / COLUMNAS_COCINA)))
+	const columnasCocina = $derived(
+		tablero.length <= 6 ? 3 : tablero.length <= 8 ? 4 : 5
 	);
+	const tableroCompacto = $derived(tablero.length >= 7);
+	const tableroMuyCompacto = $derived(tablero.length >= 9);
+	const hayDesborde = $derived(tablero.length > 10);
 
 	/** Los minutos solo se calculan si tenemos el reloj del servidor. */
 	const relojTarjeta = $derived(relojSincronizado ? ahoraEstimado : undefined);
@@ -416,7 +375,7 @@
 	// sigue siendo la misma aunque el tablero se mueva.
 	//
 	// ultimoIndiceFoco es solo el plan B: cuando la comanda enfocada
-	// desaparece (se marco, la entrego el mesero, roto la pagina), el foco
+	// desaparece (se marco o la entrego el mesero), el foco
 	// cae en la posicion que ocupaba, que es la vecina natural. Nunca se
 	// queda sin foco: en una tele sin foco no se puede seguir usando el
 	// control sin recargar.
@@ -424,9 +383,7 @@
 
 	let focoId = $state<number | null>(null);
 	let ultimoIndiceFoco = 0;
-
-	/** true mientras somos NOSOTROS los que movemos el foco. */
-	let enfocandoNosotros = false;
+	let tableroElemento = $state<HTMLElement | undefined>(undefined);
 
 	function botonDe(id: number): HTMLElement | null {
 		if (typeof document === 'undefined') return null;
@@ -446,15 +403,25 @@
 		const boton = botonDe(focoId);
 		if (boton === null) return;
 		if (document.activeElement === boton) return;
-		enfocandoNosotros = true;
-		try {
-			// preventScroll evita que el navegador desplace el contenedor al
-			// enfocar. Es Chrome 64+; en un Chromium mas viejo el argumento
-			// se ignora sin reventar, y como el tablero es overflow:hidden
-			// tampoco habria a donde desplazarse.
-			boton.focus({ preventScroll: true });
-		} finally {
-			enfocandoNosotros = false;
+		// preventScroll evita movimientos espontaneos con 1–10 comandas.
+		// En el caso excepcional >10, el desplazamiento se hace abajo de
+		// forma explicita y solo cuando el foco sale del area visible.
+		boton.focus({ preventScroll: true });
+		if (hayDesborde && tableroElemento) {
+			// El boton puede quedar visible mientras el borde inferior de la
+			// tarjeta sigue recortado. Se mide la tarjeta completa para que la
+			// fila excepcional (>10) entre entera al navegar con las flechas.
+			const tarjeta = boton.parentElement?.parentElement;
+			const cajaObjetivo = (tarjeta ?? boton).getBoundingClientRect();
+			const cajaTablero = tableroElemento.getBoundingClientRect();
+			const margenRedondeo = 1;
+			if (cajaObjetivo.top < cajaTablero.top) {
+				tableroElemento.scrollTop -=
+					cajaTablero.top - cajaObjetivo.top + margenRedondeo;
+			} else if (cajaObjetivo.bottom > cajaTablero.bottom) {
+				tableroElemento.scrollTop +=
+					cajaObjetivo.bottom - cajaTablero.bottom + margenRedondeo;
+			}
 		}
 	}
 
@@ -467,24 +434,6 @@
 
 	function alEnfocarTarjeta(id: number): void {
 		if (focoId !== id) focoId = id;
-		// Un foco que movimos nosotros (reparacion tras un sondeo) no es
-		// navegacion del cocinero y no debe congelar la rotacion.
-		if (!enfocandoNosotros) pausarRotacion();
-	}
-
-	// -----------------------------------------------------------------
-	// PAUSA DE LA ROTACION
-	// -----------------------------------------------------------------
-
-	let temporizadorPausa: ReturnType<typeof setTimeout> | null = null;
-
-	function pausarRotacion(): void {
-		navegando = true;
-		if (temporizadorPausa !== null) clearTimeout(temporizadorPausa);
-		temporizadorPausa = setTimeout(() => {
-			temporizadorPausa = null;
-			navegando = false;
-		}, PAUSA_ROTACION_MS);
 	}
 
 	// -----------------------------------------------------------------
@@ -525,27 +474,9 @@
 	}
 
 	/**
-	 * Salta a la pagina de al lado y deja el foco en el extremo por el que
-	 * se entra: si vas hacia la derecha, entras por la primera tarjeta.
-	 * Sin esto, con mas de nueve comandas el cocinero se quedaria
-	 * encerrado en la pagina 1 —porque navegar congela la rotacion— sin
-	 * forma de llegar a las demas.
-	 */
-	function cambiarPagina(salto: number, entrarPor: 'primera' | 'ultima'): void {
-		const paginas = totalPaginas;
-		if (paginas <= 1) return;
-		pagina = (paginaSegura + salto + paginas) % paginas;
-		latidosEnPagina = 0;
-		ultimoIndiceFoco = entrarPor === 'primera' ? 0 : TARJETAS_POR_PAGINA_COCINA - 1;
-		// El efecto de foco repara el hueco: coloca el foco en la posicion
-		// que acabamos de pedir, recortada al numero real de tarjetas.
-		focoId = null;
-	}
-
-	/**
 	 * Mueve el foco por la CUADRICULA, no por el orden del DOM.
 	 *
-	 * Arriba/abajo saltan una fila entera (COLUMNAS_COCINA posiciones),
+	 * Arriba/abajo saltan una fila entera (`columnasCocina` posiciones),
 	 * que es lo que el cocinero ve. Izquierda/derecha avanzan de una en
 	 * una: en una cuadricula de lectura, "a la derecha del ultimo de la
 	 * fila" es el primero de la fila siguiente, y asi se puede recorrer
@@ -555,7 +486,7 @@
 	 * ultima tarjeta que exista, no en el vacio.
 	 */
 	function mover(direccion: Direccion): void {
-		const lista = visibles;
+		const lista = tablero;
 		if (lista.length === 0) return;
 
 		const actual = indiceDeFoco(lista);
@@ -566,16 +497,16 @@
 		const ultima = lista.length - 1;
 
 		if (direccion === 'arriba') {
-			const destino = actual - COLUMNAS_COCINA;
+			const destino = actual - columnasCocina;
 			if (destino >= 0) focoId = lista[destino].id;
 			return;
 		}
 
 		if (direccion === 'abajo') {
-			let destino = actual + COLUMNAS_COCINA;
+			let destino = actual + columnasCocina;
 			if (destino > ultima) {
-				const filaActual = Math.floor(actual / COLUMNAS_COCINA);
-				const filaUltima = Math.floor(ultima / COLUMNAS_COCINA);
+				const filaActual = Math.floor(actual / columnasCocina);
+				const filaUltima = Math.floor(ultima / columnasCocina);
 				if (filaUltima <= filaActual) return;
 				destino = ultima;
 			}
@@ -585,12 +516,10 @@
 
 		if (direccion === 'derecha') {
 			if (actual < ultima) focoId = lista[actual + 1].id;
-			else cambiarPagina(1, 'primera');
 			return;
 		}
 
 		if (actual > 0) focoId = lista[actual - 1].id;
-		else cambiarPagina(-1, 'ultima');
 	}
 
 	function alPulsarTecla(evento: KeyboardEvent): void {
@@ -602,14 +531,11 @@
 			// Sin esto, las flechas desplazan la pagina en algunos
 			// navegadores de tele y el tablero se sale de cuadro.
 			evento.preventDefault();
-			pausarRotacion();
 			mover(direccion);
 			return;
 		}
 
 		if (!esTeclaActivar(evento)) return;
-		pausarRotacion();
-
 		// Enter y espacio sobre un <button> los activa el propio navegador:
 		// no se llama a alPresionar() desde aqui, porque entonces un solo
 		// toque marcaria dos veces. Lo unico que se cubre es el caso de
@@ -623,7 +549,7 @@
 	}
 
 	function repararFoco(): void {
-		const lista = visibles;
+		const lista = tablero;
 		if (lista.length === 0) {
 			focoId = null;
 			return;
@@ -679,7 +605,6 @@
 	 * dialogo de confirmacion, tal como pidio el cliente.
 	 */
 	function alPresionar(comanda: ComandaCocinaDTO): void {
-		pausarRotacion();
 		avisoFallo = null;
 		if (focoId !== comanda.id) focoId = comanda.id;
 
@@ -806,10 +731,8 @@
 	let vivo = false;
 	let enCurso = false;
 	let fallosSeguidos = 0;
-	let latidosEnPagina = 0;
 	let temporizadorSondeo: ReturnType<typeof setTimeout> | null = null;
 	let temporizadorMinutos: ReturnType<typeof setTimeout> | null = null;
-	let temporizadorPagina: ReturnType<typeof setTimeout> | null = null;
 
 	/**
 	 * El servidor volvio a listar una comanda que se habia deshecho: ya
@@ -840,16 +763,6 @@
 		cargado = true;
 
 		soltarRestauradas(datos.comandas);
-
-		// Si se completaron comandas y ahora sobran paginas, se vuelve a
-		// la primera: la pagina 1 trae las mas viejas (CONTRATO 5.2). Se
-		// mide sobre el tablero ya mezclado, no sobre lo que vino del
-		// servidor: una comanda en ventana de deshacer sigue ocupando sitio.
-		const paginas = Math.max(1, Math.ceil(tablero.length / TARJETAS_POR_PAGINA_COCINA));
-		if (pagina >= paginas) {
-			pagina = 0;
-			latidosEnPagina = 0;
-		}
 	}
 
 	async function pedirDatos(): Promise<void> {
@@ -940,48 +853,6 @@
 		temporizadorMinutos = setTimeout(cicloMinutos, INTERPOLACION_MINUTOS_MS);
 	}
 
-	/**
-	 * Rotacion (CONTRATO 5.2). Cambio instantaneo de contenido, sin
-	 * animacion ni transicion de ningun tipo: por eso cumple
-	 * prefers-reduced-motion sin necesitar una excepcion.
-	 *
-	 * El latido sube SIEMPRE, aunque la pagina este congelada, porque
-	 * tambien es el que hace avanzar los renglones dentro de una tarjeta
-	 * larga. Que se muevan los renglones de una tarjeta no le hace marcar
-	 * a nadie la comanda equivocada; que se mueva la pagina entera, si.
-	 *
-	 * La pagina 1 (las comandas mas viejas, las rojas) se queda el doble
-	 * de tiempo que las demas, tal como pide el CONTRATO 5.2.
-	 */
-	function cicloPagina(): void {
-		temporizadorPagina = null;
-		if (!vivo) return;
-
-		pulso += 1;
-
-		// La pagina NO cambia mientras el cocinero navega ni mientras haya
-		// una tarjeta en su ventana de deshacer. Si cambiara, el siguiente
-		// OK caeria sobre otra comanda.
-		const congelada = navegando || hayMarcaEnCurso();
-		const paginas = Math.max(1, Math.ceil(tablero.length / TARJETAS_POR_PAGINA_COCINA));
-
-		if (congelada) {
-			latidosEnPagina = 0;
-		} else if (paginas > 1) {
-			latidosEnPagina += 1;
-			const latidosQueTocan = pagina === 0 ? 2 : 1;
-			if (latidosEnPagina >= latidosQueTocan) {
-				latidosEnPagina = 0;
-				pagina = (pagina + 1) % paginas;
-			}
-		} else {
-			pagina = 0;
-			latidosEnPagina = 0;
-		}
-
-		temporizadorPagina = setTimeout(cicloPagina, ROTACION_PAGINA_COCINA_MS);
-	}
-
 	/** Sondeo inmediato: al volver la pestana, al volver la red o al escribir. */
 	function sondearYa(): void {
 		if (!vivo) return;
@@ -1029,22 +900,17 @@
 
 		void cicloSondeo();
 		temporizadorMinutos = setTimeout(cicloMinutos, INTERPOLACION_MINUTOS_MS);
-		temporizadorPagina = setTimeout(cicloPagina, ROTACION_PAGINA_COCINA_MS);
 
 		return () => {
 			vivo = false;
 			if (temporizadorSondeo !== null) clearTimeout(temporizadorSondeo);
 			if (temporizadorMinutos !== null) clearTimeout(temporizadorMinutos);
-			if (temporizadorPagina !== null) clearTimeout(temporizadorPagina);
-			if (temporizadorPausa !== null) clearTimeout(temporizadorPausa);
 			if (temporizadorAviso !== null) clearTimeout(temporizadorAviso);
 			temporizadorSondeo = null;
 			temporizadorMinutos = null;
-			temporizadorPagina = null;
-			temporizadorPausa = null;
 			temporizadorAviso = null;
 			// Los temporizadores de las ventanas de deshacer tambien: si no,
-			// una tarjeta cerrada despues de salir de la pagina escribiria
+			// una tarjeta cerrada después de desmontar la vista escribiría
 			// estado de un componente que ya no existe.
 			const claves = Object.keys(temporizadoresMarca);
 			for (let i = 0; i < claves.length; i++) {
@@ -1064,8 +930,8 @@
 	 * Guardian del foco. Corre despues de cada repintado, o sea tambien
 	 * despues de cada vuelta del sondeo (cada 3 s), y hace dos cosas:
 	 *
-	 *  1. si la comanda enfocada ya no esta en pantalla —se marco, la
-	 *     entrego el mesero, roto la pagina— pone el foco en la vecina;
+	 *  1. si la comanda enfocada ya no esta en pantalla —se marco o la
+	 *     entrego el mesero— pone el foco en la vecina;
 	 *  2. si el foco real del navegador se perdio, lo devuelve.
 	 *
 	 * Lo segundo es lo que garantiza que el control remoto nunca se quede
@@ -1074,7 +940,7 @@
 	 * si el foco YA esta en la tarjeta correcta, no se toca nada.
 	 */
 	$effect(() => {
-		const lista = visibles;
+		const lista = tablero;
 		const objetivo = focoId;
 
 		if (lista.length === 0) {
@@ -1113,7 +979,7 @@
 </script>
 
 <svelte:head>
-	<title>Cocina — Nexo Restaurant</title>
+	<title>Cocina — Sabores Andinos</title>
 </svelte:head>
 
 <div class="pantalla">
@@ -1124,14 +990,8 @@
 	<header class="cabecera">
 		<p class="reloj">{horaServidor}</p>
 		<div class="avisos">
-			{#if navegando && totalPaginas > 1}
-				<!-- Discreto a proposito: solo tiene que explicar por que el
-				     tablero dejo de moverse, no llamar la atencion. Sin este
-				     cartel, una pantalla quieta parece una pantalla colgada. -->
-				<p class="pausa">Rotación en pausa</p>
-			{/if}
-			{#if totalPaginas > 1}
-				<p class="paginacion">Página {paginaSegura + 1} de {totalPaginas}</p>
+			{#if hayDesborde}
+				<p class="exceso">{tablero.length} comandas · usa las flechas para ver más</p>
 			{/if}
 			{#if sinConexion}
 				<!--
@@ -1152,7 +1012,7 @@
 		<p class="fallo" role="status">{avisoFallo}</p>
 	{/if}
 
-	{#if visibles.length === 0}
+	{#if tablero.length === 0}
 		<div class="vacio">
 			{#if cargado}
 				<p>No hay pedidos pendientes</p>
@@ -1167,13 +1027,19 @@
 		     ademas lo que hace que el boton enfocado siga siendo el MISMO
 		     elemento cuando llega una vuelta del sondeo: si se recreara, el
 		     navegador soltaria el foco cada 3 segundos. -->
-		<ul class="tablero" style="--filas-cocina: {filasCocina};">
-			{#each visibles as comanda (comanda.id)}
+		<ul
+			class="tablero"
+			class:conDesborde={hayDesborde}
+			bind:this={tableroElemento}
+			style="--columnas-cocina: {columnasCocina}; --filas-cocina: 2;"
+		>
+			{#each tablero as comanda (comanda.id)}
 				<li class="celda">
 					<TarjetaComanda
 						{comanda}
 						ahora_ms={relojTarjeta}
-						{pulso}
+						compacta_tablero={tableroCompacto}
+						muy_compacta_tablero={tableroMuyCompacto}
 						enfocada={comanda.id === focoId}
 						apagada={estaApagada(comanda.id)}
 						alerta={estaEnAlerta(comanda.id)}
@@ -1197,10 +1063,9 @@
 	   Todo se resuelve con flexbox, porcentajes y calc(), que funcionan
 	   desde Chrome 49. Las separaciones van con padding, no con gap.
 
-	   MOVIMIENTO: no hay una sola animacion en toda la pantalla, ni
-	   siquiera al rotar de pagina. La unica transicion del sistema es el
-	   apagado de la tarjeta marcada, y vive en TarjetaComanda.svelte con
-	   su propia regla de prefers-reduced-motion.
+	   MOVIMIENTO: no hay carrusel ni rotacion. La unica transicion del
+	   sistema es el apagado de la tarjeta marcada, y vive en
+	   TarjetaComanda.svelte con su propia regla de prefers-reduced-motion.
 	   ================================================================= */
 
 	.pantalla {
@@ -1245,15 +1110,9 @@
 		text-align: right;
 	}
 
-	.paginacion {
+	.exceso {
 		font-size: var(--txt-base);
-		color: var(--color-texto-suave);
-		padding-left: var(--esp-4);
-	}
-
-	.pausa {
-		font-size: var(--txt-base);
-		color: var(--color-texto-suave);
+		color: var(--edad-ambar);
 		padding-left: var(--esp-4);
 		white-space: nowrap;
 	}
@@ -1297,15 +1156,18 @@
 		overflow: hidden;
 	}
 
+	.conDesborde {
+		overflow-y: auto;
+		overflow-x: hidden;
+	}
+
 	.celda {
 		/* Las columnas salen del token, no de un numero escrito aqui. */
 		width: calc(100% / var(--columnas-cocina));
-		/* max-height y no height: una comanda de dos platos ocupa lo que
-		   necesita, y ninguna puede empujar a la fila de abajo fuera de
-		   la pantalla. --filas-cocina lo fija la pagina segun cuantas
-		   tarjetas haya de verdad, asi que con pocas comandas cada
-		   tarjeta dispone de mucho mas alto y no tiene que paginar. */
-		max-height: calc(100% / var(--filas-cocina));
+		/* Dos filas visibles. Hasta diez comandas quedan en una sola vista;
+		   las excepcionales filas adicionales quedan en el desborde manual
+		   explicito, nunca en una pagina o carrusel automatico. */
+		height: calc(100% / var(--filas-cocina));
 		box-sizing: border-box;
 		/* Este relleno es tambien el hueco por el que respira el contorno
 		   de foco de la tarjeta enfocada: 12 px contra los 10 px que el

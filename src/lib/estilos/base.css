@@ -40,7 +40,7 @@ body {
 
 /* La tele se queda abierta horas: nada de barras de desplazamiento
    fantasma ni rebotes. El contenedor de /cocina maneja su propio
-   overflow (ver CONTRATO seccion 5.2, paginacion de tarjetas). */
+   overflow (ver CONTRATO seccion 5.2, tablero adaptable de cocina). */
 html[data-escala='tv'],
 html[data-escala='tv'] body {
 	overflow: hidden;

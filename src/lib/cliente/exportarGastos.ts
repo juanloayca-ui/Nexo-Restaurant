@@ -23,13 +23,13 @@ export async function exportarReporteGastos(datos: DatosPanelGastos): Promise<st
 	const XLSX = await import('xlsx');
 	const libro = XLSX.utils.book_new();
 	libro.Props = {
-		Title: 'Reporte de gastos — Nexo Restaurant',
+		Title: 'Reporte de gastos — Sabores Andinos',
 		Subject: `Gastos del ${datos.filtros.desde} al ${datos.filtros.hasta}`,
-		Author: 'Nexo Restaurant'
+		Author: 'Sabores Andinos'
 	};
 
 	const resumen = XLSX.utils.aoa_to_sheet([
-		['Reporte de gastos — Nexo Restaurant', ''],
+		['Reporte de gastos — Sabores Andinos', ''],
 		['Desde', datos.filtros.desde],
 		['Hasta', datos.filtros.hasta],
 		['Generado', `${datos.fecha_hoy} ${datos.hora_local}`],

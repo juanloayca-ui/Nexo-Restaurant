@@ -7,7 +7,6 @@
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
-	// Legacy key retained so existing pilot devices keep their local selection.
 	const CLAVE_TRABAJADOR = 'sabores-andinos-trabajador-gastos';
 
 	let inicio = $state<DatosInicioGastos | null>(untrack(() => data.inicial));
@@ -139,14 +138,14 @@
 	});
 </script>
 
-<svelte:head><title>Registrar gasto — Nexo Restaurant</title></svelte:head>
+<svelte:head><title>Registrar gasto — Sabores Andinos</title></svelte:head>
 
 <main class="pagina-gastos">
 	{#if !identidadLista}
 		<p class="cargando-identidad" aria-live="polite">Cargando…</p>
 	{:else if identificando}
 		<section class="identidad" aria-labelledby="titulo-identidad">
-			<p class="marca">Nexo Restaurant</p>
+			<p class="marca">Sabores Andinos</p>
 			<h1 id="titulo-identidad">¿Quién eres?</h1>
 			{#if fallo}<p class="fallo" role="alert">{fallo}</p>{/if}
 			{#if inicio && inicio.trabajadores.length > 0}

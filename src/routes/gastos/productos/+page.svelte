@@ -85,7 +85,7 @@
 	}
 </script>
 
-<svelte:head><title>Productos de gastos — Nexo Restaurant</title></svelte:head>
+<svelte:head><title>Productos de gastos — Sabores Andinos</title></svelte:head>
 
 <main class="pagina">
 	<header><a href="/gastos/panel">← Panel</a><div><h1>Productos de gastos</h1><p>Lo disponible aparece en el celular del trabajador.</p></div></header>

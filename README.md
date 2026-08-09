@@ -1,5 +1,7 @@
 # Nexo Restaurant
 
+**English** · [Español](README.es.md)
+
 Open-source restaurant operations software for order taking, kitchen display, menu management, sales reporting, and expense tracking. Nexo Restaurant runs as a web application on Cloudflare and is designed for phones, tablets, and kitchen displays.
 
 > **Project status:** early-stage and under active development. The first real-world validation is taking place at Sabores Andinos, a restaurant in Peru. The current release still includes some pilot-specific operating rules; see [Current status](#current-status).
@@ -147,6 +149,7 @@ Detailed instructions and access-control warnings are in [docs/deployment.md](do
 - [Project status and roadmap](docs/roadmap.md)
 - [Sabores Andinos validation case](docs/case-studies/sabores-andinos.md)
 - [Screenshots plan](docs/screenshots/README.md)
+- [Documentation index](docs/README.md) — also maps the in-depth Spanish engineering docs
 
 ## Contributing
 

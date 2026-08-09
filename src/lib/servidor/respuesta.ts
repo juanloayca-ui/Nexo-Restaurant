@@ -95,7 +95,7 @@ export function desdeError(error: unknown, ahoraMs: number): Response {
 	if (esErrorNegocio(error)) {
 		return falla(error.codigo, error.message, ahoraMs);
 	}
-	console.error('Error inesperado en la API de Nexo Restaurant:', error);
+	console.error('Error inesperado en la API de Sabores Andinos:', error);
 	return falla(
 		'ERROR_INTERNO',
 		'Algo se cayó en el servidor. Vuelve a intentar en un ratito.',

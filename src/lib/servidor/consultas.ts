@@ -44,7 +44,7 @@ import type {
 	CartaId,
 	VentaDTO
 } from '../tipos';
-import { CANTIDAD_MAXIMA, GRACIA_ANULADO_MS, HORAS_AGOTADO } from '../constantes';
+import { CANTIDAD_MAXIMA, HORAS_AGOTADO } from '../constantes';
 import { edadComanda, hayOlvido, minutosDesde } from '../tiempo';
 import { partesLima } from '../turno';
 import { aCodigo, aCodigoCategoria, agruparCartas, claveNombreProducto } from '../carta';
@@ -246,11 +246,12 @@ WHERE sesion_id = (SELECT id FROM sesiones_mesa
                    WHERE mesa_numero = ?1 AND cerrada_en IS NULL)
 ORDER BY enviada_en ASC, id ASC`;
 
-/** Todos los items de la sesión abierta de una mesa (borradores incluidos). */
+/** Items operativos de la mesa: borradores y enviados que no fueron anulados. */
 const SQL_ITEMS_DE_MESA = `
 SELECT * FROM items
 WHERE sesion_id = (SELECT id FROM sesiones_mesa
                    WHERE mesa_numero = ?1 AND cerrada_en IS NULL)
+  AND anulado = 0
 ORDER BY id ASC`;
 
 const SQL_ITEMS_DE_SESION = `SELECT * FROM items WHERE sesion_id = ?1 ORDER BY id ASC`;
@@ -592,8 +593,8 @@ const SQL_SESION_POR_ID = `SELECT * FROM sesiones_mesa WHERE id = ?1`;
  * La vigencia de la tarjeta se decide con EXISTS sobre items y NO con la
  * caché completada_en: si algún día un camino de escritura olvidara
  * recalcularla, la tele seguiría mostrando la verdad.
- * ?1 = ahora_ms del servidor; ?2 = GRACIA_ANULADO_MS (los 2 minutos que un
- * plato anulado se sigue viendo tachado en la tele).
+ * Los items anulados se excluyen en el JOIN: permanecen en la base para la
+ * historia, pero nunca llegan a esta interfaz operativa.
  *
  * SOLO SESIONES ABIERTAS. Son las dos cosas a la vez:
  *
@@ -603,7 +604,7 @@ const SQL_SESION_POR_ID = `SELECT * FROM sesiones_mesa WHERE id = ?1`;
  *     tele para siempre: los items siguen en PEDIDO, y ningún endpoint los
  *     puede tocar porque su sesión está cerrada. Cada mesa cobrada con un
  *     plato sin marcar dejaba una tarjeta roja eterna ocupando sitio en la
- *     paginación. La mesa se fue: su tarjeta se va con ella.
+ *     tablero. La mesa se fue: su tarjeta se va con ella.
  *
  *  2. COSTO. Sin filtro, cada sondeo recorría la tabla `items` ENTERA
  *     (SCAN i USING INDEX ix_items_comanda). A 3 segundos son ~9.600
@@ -645,18 +646,13 @@ SELECT c.id           AS comanda_id,
        i.editado      AS editado,
        i.anulado      AS anulado
 FROM comandas c
-JOIN items i ON i.comanda_id = c.id AND i.va_a_cocina = 1
+JOIN items i ON i.comanda_id = c.id AND i.va_a_cocina = 1 AND i.anulado = 0
 LEFT JOIN productos_carta p ON p.codigo = i.codigo
 WHERE c.salida_en IS NULL
   AND c.sesion_id IN (SELECT id FROM sesiones_mesa WHERE cerrada_en IS NULL)
-  AND (
-    EXISTS (SELECT 1 FROM items v
-            WHERE v.comanda_id = c.id AND v.va_a_cocina = 1
-              AND v.estado = 'PEDIDO' AND v.anulado = 0)
-    OR EXISTS (SELECT 1 FROM items a
-               WHERE a.comanda_id = c.id AND a.va_a_cocina = 1
-                 AND a.anulado = 1 AND a.anulado_en > ?1 - ?2)
-  )
+  AND EXISTS (SELECT 1 FROM items v
+              WHERE v.comanda_id = c.id AND v.va_a_cocina = 1
+                AND v.estado = 'PEDIDO' AND v.anulado = 0)
 ORDER BY c.enviada_en ASC, i.id ASC`;
 
 // =====================================================================
@@ -998,8 +994,8 @@ export async function leerItem(
 }
 
 /**
- * Una comanda vista por el MESERO: con bebidas, con anulados, con minutos y
- * edad. Null si no existe. (La cocina usa leerCocina(), que es otra cosa.)
+ * Una comanda completa para operaciones internas y respuestas de mutación:
+ * conserva los anulados. La pantalla del mesero usa leerMesa(), que los filtra.
  */
 export async function leerComanda(
 	db: D1Database,
@@ -1975,14 +1971,11 @@ export async function cancelarPedido(
  *  - JAMÁS devuelve precios ni totales (no hay una sola columna de dinero).
  *  - Orden por enviada_en ascendente: la más vieja primero, arriba a la
  *    izquierda, que es la que hay que cocinar ya.
- *  - Una tarjeta aparece mientras le quede un plato vivo, o mientras una
- *    anulación reciente todavía tenga que verse (2 minutos de gracia): el
- *    cocinero tiene que enterarse de que deje de prepararlo.
+ *  - Solo devuelve items no anulados. Si una comanda ya no tiene un plato
+ *    pendiente vivo, no produce filas y desaparece por completo del tablero.
  */
 export async function leerCocina(db: D1Database, ahoraMs: number): Promise<ComandaCocinaDTO[]> {
-	const filas = await todasLasFilas<FilaCocina>(
-		db.prepare(SQL_COCINA).bind(ahoraMs, GRACIA_ANULADO_MS)
-	);
+	const filas = await todasLasFilas<FilaCocina>(db.prepare(SQL_COCINA));
 
 	const comandas: ComandaCocinaDTO[] = [];
 	// Índice por id de comanda. El ORDER BY ya deja las filas de una misma
